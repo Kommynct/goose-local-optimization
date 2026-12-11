@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import select
 import signal
 import stat
 import subprocess
@@ -13,6 +14,7 @@ import tempfile
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 import uuid
 
@@ -265,7 +267,9 @@ def trial_command(api, args, task_set, cases):
         args.traces.mkdir(mode=0o700)
     provenance = json.loads(args.provenance.read_text()) if args.provenance else {}
     provenance.setdefault("config", {}).update(reasoning_effort=args.effort,
-                                                temperature=args.temperature)
+                                                temperature=args.temperature,
+                                                poll=args.poll, idle_seconds=args.idle_seconds,
+                                                spec=args.speculation, backend_lifetime="session")
     if args.seed is not None:
         provenance.setdefault("config", {})["seed"] = args.seed
     if args.project:
@@ -275,10 +279,10 @@ def trial_command(api, args, task_set, cases):
         proc = subprocess.run([git, "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
         provenance["project"] = proc.stdout.strip() if proc.returncode == 0 else None
     compact = not args.no_compaction
-    with args.output.open("x") as out:
+    with args.output.open("x") as out, contextlib.ExitStack() as ownership:
         try:
-            selected = api.model_id(args.model_id)
-            api.require_ready()
+            endpoint, startup_s = ownership.enter_context(api.managed_backend(args))
+            selected = api.model_id(args.model_id, endpoint)
         except api.Unavailable:
             for case in cases:
                 item = record(api, case, task_set, provenance, compact)
@@ -295,7 +299,7 @@ def trial_command(api, args, task_set, cases):
                 item = record(api, case, task_set, provenance, compact)
                 item["outcome"]["failure"] = "preliminary_smoke_failed"
             else:
-                item = trial(api, case, task_set, selected, api.PORT, args.timeout,
+                item = trial(api, case, task_set, selected, endpoint, args.timeout,
                              provenance, compact, args.traces, args.seed,
                              effort=args.effort, temperature=args.temperature)
                 attempted += 1
@@ -305,11 +309,13 @@ def trial_command(api, args, task_set, cases):
         emit(out, {"kind": "model_run", "task_set": task_set,
                    "status": "passed" if successes == len(cases) else "failed",
                    "model": provenance.get("model"), "server_endpoint": "http://127.0.0.1:11434/v1",
-                   "wall_s": total})
+                   "startup_s": startup_s, "wall_s": total, "end_to_end_s": startup_s + total})
         emit(out, {"kind": "suite", "task_set": task_set, "passed": successes,
                    "attempted": attempted, "scheduled": len(cases), "wall_s": total,
+                   "startup_s": startup_s, "end_to_end_s": startup_s + total,
                    "pass_rate": successes / attempted if attempted else None,
-                   "successes_per_1000_s": 1000 * successes / total if total else None})
+                   "successes_per_1000_s": 1000 * successes / total if total else None,
+                   "end_to_end_successes_per_1000_s": 1000 * successes / (startup_s + total)})
     return int(successes != len(cases))
 
 
@@ -509,6 +515,70 @@ print(json.dumps({
     return checks
 
 
+def backend_lifecycle_probe(api, root):
+    fake = root / "fake-inference-server"
+    fake.write_text(f"#!{sys.executable}\n" + '''
+import http.server, socketserver, sys
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b'{"status":"ok"}')
+
+with socketserver.UnixStreamServer(sys.argv[sys.argv.index("--host") + 1], Handler) as server:
+    server.serve_forever()
+''')
+    fake.chmod(0o700)
+    model = root / "fixture.gguf"
+    model.touch()
+    args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, speculation="none")
+    checks = {}
+    with patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(root), "PHASE1_LLAMA": str(fake)}), \
+            patch("backend.STARTUP_TIMEOUT", 5):
+        with api.managed_backend(args) as (endpoint, startup):
+            checks["backend_private_socket"] = endpoint.is_socket() and startup >= 0
+            try:
+                with api.managed_backend(args):
+                    checks["backend_exclusive_session"] = False
+            except api.Unavailable:
+                checks["backend_exclusive_session"] = True
+        checks["backend_normal_exit_cleanup"] = not endpoint.exists()
+
+    wrapper = Path(__file__).with_name("backend.py")
+    code = """
+import os, subprocess, sys
+child = subprocess.Popen([sys.executable, '-I', sys.argv[1], str(os.getpid()),
+                          sys.executable, '-I', '-c',
+                          'import os,time; print(os.getpid(),flush=True); time.sleep(30)'])
+child.wait()
+"""
+    with subprocess.Popen([sys.executable, "-I", "-c", code, wrapper],
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE) as parent:
+        try:
+            readable, _, _ = select.select([parent.stdout], [], [], 5)
+            if not readable:
+                raise RuntimeError("Backend parent-death probe did not start")
+            pid = int(parent.stdout.readline())
+        finally:
+            parent.kill()
+            parent.wait()
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+        except FileNotFoundError:
+            state = "Z"
+        if state == "Z":
+            break
+        time.sleep(0.03)
+    checks["backend_parent_crash_cleanup"] = state == "Z"
+    return checks
+
+
 def verify(api, args):
     args.output.parent.mkdir(parents=True, exist_ok=True)
     failed = 0
@@ -563,6 +633,8 @@ def verify(api, args):
                 with api.launch_workspace(None) as (reopened, _):
                     report("workspace_files_persist", reopened == local_workspace and
                            (reopened / "marker").read_text() == "saved")
+            for name, passed in backend_lifecycle_probe(api, root).items():
+                report(name, passed)
 
         cases = [
             suites()["protocol"][0],

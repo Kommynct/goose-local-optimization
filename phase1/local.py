@@ -7,6 +7,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import signal
 import socketserver
 import stat
 import subprocess
@@ -17,6 +18,8 @@ import time
 import threading
 
 sys.path.insert(0, str(Path(__file__).parent))
+from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, Unavailable, connection,
+                     managed_backend, runtime_directory)
 from trials import verify, smoke, benchmark, dry_run
 
 ROOT = Path(__file__).parent
@@ -38,12 +41,9 @@ PROMPT = ("You are a coding assistant working in /workspace. Follow requested st
           "emit the bare requested text with no Markdown, label, or commentary.")
 
 
-class Unavailable(Exception):
-    """The local server has no selectable model."""
-
-
-def models(port=PORT):
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+def models(port=None):
+    endpoint = port if port is not None else runtime_directory() / "backend.sock"
+    conn = connection(endpoint, timeout=5)
     try:
         conn.request("GET", "/v1/models")
         with conn.getresponse() as response:
@@ -62,20 +62,7 @@ def models(port=PORT):
     })
 
 
-def require_ready():
-    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=5)
-    try:
-        conn.request("GET", "/health")
-        with conn.getresponse() as response:
-            if response.status != 200:
-                raise Unavailable(f"The local llama.cpp service is not ready (HTTP {response.status})")
-    except (OSError, http.client.HTTPException) as exc:
-        raise Unavailable("Cannot read local llama.cpp health") from exc
-    finally:
-        conn.close()
-
-
-def model_id(requested, port=PORT):
+def model_id(requested, port=None):
     ids = models(port)
     if not ids:
         raise Unavailable("Load a GGUF into the local llama.cpp service first")
@@ -177,7 +164,7 @@ class Relay(http.server.BaseHTTPRequestHandler):
         if not self.server.active.acquire(blocking=False):
             self.send_error(429)
             return
-        conn = http.client.HTTPConnection("127.0.0.1", self.server.upstream, timeout=180)
+        conn = connection(self.server.upstream, timeout=180)
         start = time.monotonic()
         timing = {"ttft_ms": None, "prompt_tps": None, "decode_tps": None}
         status = None
@@ -393,17 +380,16 @@ def launch_workspace(repo):
 
 
 def launch(args):
-    selected = model_id(args.model_id)
-    require_ready()
     with launch_workspace(args.repo) as (workspace, snapshot), tempfile.TemporaryDirectory(
         prefix="pi-local-session-", dir="/tmp"
-    ) as temp:
+    ) as temp, managed_backend(args, announce=True) as (endpoint, _):
+        selected = model_id(args.model_id, endpoint)
         root = Path(temp)
         agent = root / "agent"
         configure(agent, selected)
         label = "Scratch checkout" if snapshot else "Pi workspace"
         print(f"{label}: {workspace}", file=sys.stderr, flush=True)
-        with relay(root, selected, PORT, effort=args.effort, temperature=args.temperature) as broker:
+        with relay(root, selected, endpoint, effort=args.effort, temperature=args.temperature) as broker:
             cli = pi_args(selected, TOOLS)
             if args.prompt is not None:
                 cli += ["--print", "--", args.prompt]
@@ -419,6 +405,7 @@ def main():
     run.add_argument("--prompt")
     run.add_argument("--model-id")
     sampling_options(run)
+    inference_options(run)
     model_check = commands.add_parser("models")
     model_check.add_argument("--model-id")
     for name in ("verify", "dry-run", "smoke", "benchmark"):
@@ -429,6 +416,7 @@ def main():
         if name in ("smoke", "benchmark"):
             check.add_argument("--case", action="append", metavar="FIXTURE_ID")
             sampling_options(check)
+            inference_options(check)
             check.add_argument("--model-id")
             check.add_argument("--project", default=None)
             check.add_argument("--provenance", type=Path)
@@ -455,6 +443,8 @@ def main():
     except subprocess.CalledProcessError as exc:
         print(f"Phase 1 setup command exited {exc.returncode}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        return 130
     except (OSError, ValueError) as exc:
         print(f"Phase 1: {exc}", file=sys.stderr)
         return 2
@@ -466,5 +456,18 @@ def sampling_options(parser):
     parser.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
 
 
+def inference_options(parser):
+    parser.add_argument("--gguf", type=Path, help="Main shard of an installed GGUF")
+    parser.add_argument("--idle-seconds", type=int, default=DEFAULT_IDLE_SECONDS,
+                        help="Unload model after this many idle seconds while Pi is open")
+    parser.add_argument("--poll", type=int, choices=range(0, 101), metavar="0..100", default=DEFAULT_POLL)
+    parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"), default="none")
+
+
+def terminate(_signum, _frame):
+    raise SystemExit(143)
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, terminate)
     sys.exit(main())

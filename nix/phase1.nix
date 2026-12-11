@@ -4,6 +4,7 @@
   makeWrapper,
   closureInfo,
   pi-coding-agent,
+  llama-cpp-rocm,
   bubblewrap,
   bash,
   coreutils,
@@ -38,6 +39,7 @@ runCommand "pi-local-phase1"
       --set PHASE1_CLOSURE ${closure}/store-paths \
       --set PHASE1_PATH ${lib.makeBinPath tools} \
       --set PHASE1_BWRAP ${bubblewrap}/bin/bwrap \
+      --set PHASE1_LLAMA ${llama-cpp-rocm}/bin/llama-server \
       --set PHASE1_PI ${pi-coding-agent}/bin/pi \
       --set PHASE1_PYTHON ${python3}/bin/python3 \
       --set PHASE1_BASH ${bash}/bin/bash \

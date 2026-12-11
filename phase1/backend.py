@@ -1,0 +1,158 @@
+"""Native inference server owned by exactly one local Pi invocation."""
+import contextlib
+import ctypes
+import fcntl
+import http.client
+import json
+import os
+from pathlib import Path
+import signal
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+DEFAULT_GGUF = Path("/var/lib/pi-local/models/Qwen4-35B-A3B-Unbound-IQ3_XXS-00001-of-00002.gguf")
+DEFAULT_IDLE_SECONDS = 120
+DEFAULT_POLL = 0
+STARTUP_TIMEOUT = 180
+
+
+class Unavailable(Exception):
+    """The local backend or selected model is unavailable."""
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, path, timeout):
+        super().__init__("localhost", timeout=timeout)
+        self.path = os.fspath(path)
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        try:
+            self.sock.connect(self.path)
+        except OSError:
+            self.sock.close()
+            raise
+
+
+def connection(endpoint, timeout):
+    if isinstance(endpoint, int):
+        return http.client.HTTPConnection("127.0.0.1", endpoint, timeout=timeout)
+    return UnixHTTPConnection(endpoint, timeout)
+
+
+def runtime_directory():
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    root = Path(runtime) / "pi-local" if runtime else Path("/tmp") / f"pi-local-{os.getuid()}"
+    root.mkdir(mode=0o700, exist_ok=True)
+    info = root.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) & 0o077):
+        raise Unavailable("Pi needs a private runtime directory")
+    return root
+
+
+def healthy(endpoint):
+    try:
+        with contextlib.closing(connection(endpoint, timeout=1)) as conn:
+            conn.request("GET", "/health")
+            with conn.getresponse() as response:
+                return response.status == 200 and json.load(response).get("status") == "ok"
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
+        return False
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=4)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
+def backend_flags(args, endpoint):
+    configured = args.gguf or os.environ.get("PI_LOCAL_GGUF") or DEFAULT_GGUF
+    try:
+        model = Path(configured).expanduser().resolve(strict=True)
+    except OSError as exc:
+        raise Unavailable(f"GGUF is unavailable at {configured}") from exc
+    if not model.is_file() or not os.access(model, os.R_OK):
+        raise Unavailable(f"GGUF is not a readable file: {model}")
+    return [
+        os.environ["PHASE1_LLAMA"], "--model", str(model), "--host", str(endpoint),
+        "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
+        "--fit-target", "2048", "--lazy-mode", "auto", "--cache-ram", "256",
+        "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
+        "--spec-type", args.speculation,
+    ]
+
+
+@contextlib.contextmanager
+def managed_backend(args, *, announce=False):
+    root = runtime_directory()
+    fd = os.open(root / "backend.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "r+") as lock, tempfile.TemporaryFile() as log:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise Unavailable("Another Pi session already owns the local model") from exc
+        endpoint = root / "backend.sock"
+        flags = backend_flags(args, endpoint)
+        try:
+            if not stat.S_ISSOCK(endpoint.lstat().st_mode):
+                raise Unavailable("The Pi backend socket path is occupied")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+                probe.settimeout(1)
+                try:
+                    probe.connect(str(endpoint))
+                except ConnectionRefusedError:
+                    endpoint.unlink()
+                else:
+                    raise Unavailable("The Pi backend socket is already serving requests")
+        except FileNotFoundError:
+            pass
+        if announce:
+            print("Loading the local model…", file=sys.stderr, flush=True)
+        started = time.monotonic()
+        env = {"HOME": str(root), "XDG_CACHE_HOME": str(root), "LANG": "C.UTF-8"}
+        process = subprocess.Popen(
+            [sys.executable, "-I", __file__, str(os.getpid()), *flags],
+            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, env=env,
+            start_new_session=True,
+        )
+        try:
+            while not healthy(endpoint):
+                code = process.poll()
+                if code is not None:
+                    log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
+                    lines = log.read().decode(errors="replace").strip().splitlines()
+                    detail = lines[-1] if lines else f"exit {code}"
+                    raise Unavailable(f"Local llama.cpp failed to start: {detail}")
+                if time.monotonic() - started >= STARTUP_TIMEOUT:
+                    raise Unavailable("Local llama.cpp did not become ready within 180 seconds")
+                time.sleep(0.2)
+            yield endpoint, time.monotonic() - started
+        finally:
+            stop(process)
+            endpoint.unlink(missing_ok=True)
+
+
+def exec_with_parent_death(parent, executable, arguments):
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(1, signal.SIGKILL, 0, 0, 0) != 0:  # PR_SET_PDEATHSIG
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error))
+    # Cover the race where Pi exits before the child reaches prctl.
+    if os.getppid() != parent:
+        raise SystemExit(1)
+    os.execv(executable, [executable, *arguments])
+
+
+if __name__ == "__main__":
+    exec_with_parent_death(int(sys.argv[1]), sys.argv[2], sys.argv[3:])

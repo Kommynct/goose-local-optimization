@@ -1,6 +1,6 @@
 # Named Pi tasks and reviewed patch export — candidate
 
-**Status:** implementation candidate; no Nix build, kernel sandbox verification, or local inference has been performed for this revision. Do not merge to phase-1-local-pi or run the installed updater against it before the gates below pass.
+**Status:** workflow candidate. `update-pi-local` builds and checks this branch on the user's machine and keeps the installed version if a gate fails. The candidate can be tested and installed without merging it to `phase-1-local-pi`.
 
 ## Why
 
@@ -19,9 +19,9 @@ The installed launcher persists files in its default private workspace but disab
 
 Pinned Pi [CLI](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/docs/cli.md#sessions) documents --session-id as opening or creating the named session and --session-dir as overriding project sessionDir. The pinned [security guide](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/packages/coding-agent/docs/security.md) warns that project trust does not isolate commands. Pi [MIT license](https://github.com/earendil-works/pi/blob/867444aa64f64a5dd69efe74a620530fa5fd37ea/LICENSE) inspected. No dependency or model changes.
 
-## Local qualification task (Codex)
+## Local qualification
 
-Build the exact candidate checkout with Nix; do not install. Run `./result/bin/phase1 verify-workflow --output workflow.jsonl`, `./result/bin/phase1 verify --output integration.jsonl`, and `./result/bin/phase1 dry-run --output inventory.jsonl`. Fix failures before live inference. Extend deterministic checks for task escape/symlinks, session directory override, oversized patches, concurrent review/launch and read-only metadata after review if not already proven. Test tracked changes, deletions, new binary and executable files, symlinks and filenames containing spaces with git apply --check and roundtrip. Preserve all frozen fixture and grader bytes.
+`update-pi-local` builds the exact candidate with Nix, then runs `verify-workflow`, `verify`, and `dry-run` before live inference. It compares the frozen fixture, grader, and specification files against the stable branch. Fix failures on `phase-2-pi-workflow` and run the updater again. Extend deterministic checks for task escape/symlinks, session directory override, oversized patches, concurrent review/launch and read-only metadata after review if not already proven. Test tracked changes, deletions, new binary and executable files, symlinks and filenames containing spaces with git apply --check and roundtrip.
 
 Then run the original eight development and twelve protocol cases with exact original GGUF pair, MTP, 8K context, sampler, seed and timeout. Require 8/8 and 12/12, all model-independent checks, no sustained swap, and desktop latency measured under the Walker profile. Repeat randomized paired trials with the installed baseline; the earlier edit-receipt candidate may be evaluated separately, not merged by default. A strict edit call sequence is distinct from code correctness; report both without altering the grader. Collect redacted evidence and exact revisions. No held-out fixture invention or tuning on heldout outcomes. Do not promote until local gates pass. Do not modify NixOS configuration.
 

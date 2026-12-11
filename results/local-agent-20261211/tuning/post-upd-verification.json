@@ -1,0 +1,11 @@
+{
+  "command": "fish -ic 'upd'",
+  "exit_code": 0,
+  "active_and_boot_generation_match": true,
+  "saved_model_is_advertised": true,
+  "health_http": 200,
+  "configured_vram_reserve_mib": 2048,
+  "post_update_smoke_passed": 2,
+  "post_update_smoke_wall_s": 10.50321800200254,
+  "desktop_window_confirmed": true
+}

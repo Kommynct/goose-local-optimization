@@ -2,7 +2,7 @@
 
 **Goal:** maximize *correctly completed coding tasks per wall-clock hour* on a Ryzen 9 3900XT, Navi 23 / gfx1032 (8 GiB VRAM), and ~23 GiB usable RAM, while preserving desktop responsiveness. All application, inference and model components must have acceptable free/open-source licenses and run locally.
 
-**Phase 1 status (2026-12-11):** pinned Pi and the isolated launcher build on NixOS. The existing ROCm llama.cpp service loaded the checksum-verified Unbound v1.2 IQ3_XXS and matching IQ4_NL PLE. The preliminary text and read-only tool checks passed. Sustained swap-in deferred the remaining protocol and development runs. See [Phase 1 results](results/local-agent-20261211/README.md) and [launcher commands](HARNESS.md#phase-1-on-nixos).
+**Local status (2026-12-11):** the installed `pi-local` command opens its own private workspace. The existing ROCm server serves checksum-verified Unbound v1.2 IQ3_XXS with the matching IQ4_NL PLE and a 2 GiB GPU fit target. The final runs passed six of eight development cases and seven of twelve protocol cases. See [tuning and validation](results/local-agent-20261211/tuning/README.md) and [launcher commands](HARNESS.md#phase-1-on-nixos).
 
 Goose is **not a requirement**. Current provisional harness is [Pi](https://github.com/earendil-works/pi), with [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) as a low-tool-overhead challenger. [OpenCode](https://github.com/anomalyco/opencode) and [Goose](https://github.com/aaif-goose/goose) remain eligible. **Do not claim any is fastest until identical local coding-task benchmarks agree.**
 

@@ -14,3 +14,5 @@ nix build --print-out-paths --out-link ../phase1-result path:.#phase1
 The installed Unbound v1.2 IQ3_XXS and IQ4_NL PLE shards passed SHA-256 verification. The existing ROCm service loaded the pair at 8K context with one slot, automatic placement and a 256 MiB RAM prompt cache. Both preliminary live checks passed. The text-only check took 96.7 s. The read-only check took 56.4 s, issued one valid read call, and returned the fixture token after receiving the tool result.
 
 The remaining ten protocol checks and all eight development trials have explicit not-run records. The two live checks showed sustained host swap-in and nearly full GPU VRAM. These readings apply to the sampled desktop session and are not a comparative result. Shell-start p95 and aggregate host counters are in [runtime-report.json](runtime-report.json). The [live results](live-preliminary.jsonl) retain per-request timings and tool outcomes. [BENCHMARKS.md](../../BENCHMARKS.md) defines the held-out evaluation.
+
+The checkout-free installation and completed follow-up suites are in [tuning/](tuning/README.md).

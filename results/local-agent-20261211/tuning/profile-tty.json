@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "launcher": "pi-local",
+  "opened_outside_git": true,
+  "interactive_ui": true,
+  "workspace_exists": true,
+  "workspace_without_git": true
+}

@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "comparison_scope": "Development fixtures on one NixOS desktop. The baseline stopped for memory pressure. The final run also used a revised Pi prompt and shell environment. The measured differences describe the combined setup.",
+  "seed": 42,
+  "baseline_development": {
+    "suite_completed": false,
+    "score": null,
+    "project_revision": "014ee07a249c48a4f1827c94698727194d821b6e",
+    "passed_recorded": 3,
+    "result_rows_recorded": 5,
+    "task_latency_median_s": 68.39689443600219,
+    "task_latency_p95_s": 120.08282025600056,
+    "request_decode_tps_median": 13.9148460894335,
+    "tasks": [
+      {
+        "id": "python-clamp",
+        "status": "passed",
+        "wall_s": 42.28860581900153,
+        "failure": null
+      },
+      {
+        "id": "rust-last-index",
+        "status": "passed",
+        "wall_s": 68.39689443600219,
+        "failure": null
+      },
+      {
+        "id": "read-repository",
+        "status": "failed",
+        "wall_s": 94.06571750600051,
+        "failure": "response"
+      },
+      {
+        "id": "python-refactor",
+        "status": "passed",
+        "wall_s": 23.18153241300024,
+        "failure": null
+      },
+      {
+        "id": "repair-test",
+        "status": "failed",
+        "wall_s": 120.08282025600056,
+        "failure": "timeout"
+      }
+    ],
+    "resources": {
+      "sample_duration_s": 372.99600000000004,
+      "host_swap_in_mib": 1547.32421875,
+      "host_swap_in_mib_per_s": 4.148366788785938,
+      "host_swap_out_mib": 1240.72265625,
+      "service_major_faults_delta": 5770594,
+      "host_peak_vram_used_mib": 8069.914,
+      "host_minimum_vram_headroom_mib": 106.08600000000024,
+      "bash_start_ms_median": 3.304,
+      "bash_start_ms_p95": 5.409
+    }
+  },
+  "tuned_before_prompt_refinement": {
+    "suite_completed": true,
+    "score": {
+      "attempted": 8,
+      "kind": "suite",
+      "pass_rate": 0.75,
+      "passed": 6,
+      "scheduled": 8,
+      "schema_version": 1,
+      "successes_per_1000_s": 23.09947508245201,
+      "task_set": "development",
+      "wall_s": 259.7461621350012
+    },
+    "project_revision": "3bad4c21aac818317f04bde66f293d7975aee02d",
+    "passed_recorded": 6,
+    "result_rows_recorded": 8,
+    "task_latency_median_s": 27.481273573999715,
+    "task_latency_p95_s": 54.64052928000092,
+    "request_decode_tps_median": 13.854694448713257,
+    "tasks": [
+      {
+        "id": "python-clamp",
+        "status": "passed",
+        "wall_s": 36.77032678499745,
+        "failure": null
+      },
+      {
+        "id": "rust-last-index",
+        "status": "passed",
+        "wall_s": 54.64052928000092,
+        "failure": null
+      },
+      {
+        "id": "read-repository",
+        "status": "failed",
+        "wall_s": 16.272724745998858,
+        "failure": "response"
+      },
+      {
+        "id": "python-refactor",
+        "status": "passed",
+        "wall_s": 21.609609310999076,
+        "failure": null
+      },
+      {
+        "id": "repair-test",
+        "status": "passed",
+        "wall_s": 27.005844758998137,
+        "failure": null
+      },
+      {
+        "id": "constrained-config",
+        "status": "passed",
+        "wall_s": 27.956702389001293,
+        "failure": null
+      },
+      {
+        "id": "tool-sequence",
+        "status": "failed",
+        "wall_s": 25.865672597999946,
+        "failure": "tool_sequence"
+      },
+      {
+        "id": "python-multi-file",
+        "status": "passed",
+        "wall_s": 49.616982660998474,
+        "failure": null
+      }
+    ],
+    "resources": {
+      "sample_duration_s": 258.703,
+      "host_swap_in_mib": 587.58203125,
+      "host_swap_in_mib_per_s": 2.271260987503044,
+      "host_swap_out_mib": 519.20703125,
+      "service_major_faults_delta": 25843,
+      "host_peak_vram_used_mib": 7144.625,
+      "host_minimum_vram_headroom_mib": 1031.375,
+      "bash_start_ms_median": 4.016500000000001,
+      "bash_start_ms_p95": 6.13
+    }
+  },
+  "selected_development": {
+    "suite_completed": true,
+    "score": {
+      "attempted": 8,
+      "kind": "suite",
+      "pass_rate": 0.75,
+      "passed": 6,
+      "scheduled": 8,
+      "schema_version": 1,
+      "successes_per_1000_s": 26.10819243497207,
+      "task_set": "development",
+      "wall_s": 229.81292232100168
+    },
+    "project_revision": "7c1d5c2378ec05ed2fd6ad83671ebcc07a6400e4",
+    "passed_recorded": 6,
+    "result_rows_recorded": 8,
+    "task_latency_median_s": 24.681802332001098,
+    "task_latency_p95_s": 54.4939275809993,
+    "request_decode_tps_median": 13.96330722128391,
+    "tasks": [
+      {
+        "id": "python-clamp",
+        "status": "passed",
+        "wall_s": 38.63779817899922,
+        "failure": null
+      },
+      {
+        "id": "rust-last-index",
+        "status": "passed",
+        "wall_s": 40.72525164099716,
+        "failure": null
+      },
+      {
+        "id": "read-repository",
+        "status": "failed",
+        "wall_s": 9.144262797999545,
+        "failure": "response"
+      },
+      {
+        "id": "python-refactor",
+        "status": "passed",
+        "wall_s": 22.846250800001144,
+        "failure": null
+      },
+      {
+        "id": "repair-test",
+        "status": "passed",
+        "wall_s": 26.517353864001052,
+        "failure": null
+      },
+      {
+        "id": "constrained-config",
+        "status": "passed",
+        "wall_s": 22.535679635002452,
+        "failure": null
+      },
+      {
+        "id": "tool-sequence",
+        "status": "failed",
+        "wall_s": 14.902194733000215,
+        "failure": "tool_sequence"
+      },
+      {
+        "id": "python-multi-file",
+        "status": "passed",
+        "wall_s": 54.4939275809993,
+        "failure": null
+      }
+    ],
+    "resources": {
+      "sample_duration_s": 228.63400000000001,
+      "host_swap_in_mib": 185.49609375,
+      "host_swap_in_mib_per_s": 0.8113233104000279,
+      "host_swap_out_mib": 35.1015625,
+      "service_major_faults_delta": 2466,
+      "host_peak_vram_used_mib": 7189.953,
+      "host_minimum_vram_headroom_mib": 986.0469999999996,
+      "bash_start_ms_median": 4.106,
+      "bash_start_ms_p95": 5.851
+    }
+  },
+  "selected_protocol": {
+    "suite_completed": true,
+    "score": {
+      "attempted": 12,
+      "kind": "suite",
+      "pass_rate": 0.5833333333333334,
+      "passed": 7,
+      "scheduled": 12,
+      "schema_version": 1,
+      "successes_per_1000_s": 25.03479480304043,
+      "task_set": "protocol",
+      "wall_s": 279.61083983599747
+    },
+    "project_revision": "7c1d5c2378ec05ed2fd6ad83671ebcc07a6400e4",
+    "passed_recorded": 7,
+    "result_rows_recorded": 12,
+    "task_latency_median_s": 12.07935809599985,
+    "task_latency_p95_s": 120.34775643300236,
+    "request_decode_tps_median": 13.612522155754899,
+    "tasks": [
+      {
+        "id": "no-tools",
+        "status": "passed",
+        "wall_s": 3.967064690998086,
+        "failure": null
+      },
+      {
+        "id": "read",
+        "status": "passed",
+        "wall_s": 6.603247875998932,
+        "failure": null
+      },
+      {
+        "id": "no-op",
+        "status": "passed",
+        "wall_s": 6.979781747999368,
+        "failure": null
+      },
+      {
+        "id": "write",
+        "status": "failed",
+        "wall_s": 32.97949503900236,
+        "failure": "tool_sequence"
+      },
+      {
+        "id": "edit",
+        "status": "failed",
+        "wall_s": 25.098001466001733,
+        "failure": "tool_sequence"
+      },
+      {
+        "id": "bash",
+        "status": "passed",
+        "wall_s": 6.131893903002492,
+        "failure": null
+      },
+      {
+        "id": "follow-up",
+        "status": "passed",
+        "wall_s": 6.953989259000082,
+        "failure": null
+      },
+      {
+        "id": "invalid-read-argument",
+        "status": "failed",
+        "wall_s": 120.34775643300236,
+        "failure": "timeout"
+      },
+      {
+        "id": "missing-file-recovery",
+        "status": "passed",
+        "wall_s": 16.37803853600053,
+        "failure": null
+      },
+      {
+        "id": "long-output",
+        "status": "passed",
+        "wall_s": 7.78067765599917,
+        "failure": null
+      },
+      {
+        "id": "context-pressure",
+        "status": "failed",
+        "wall_s": 27.572955023999384,
+        "failure": "assistant_error"
+      },
+      {
+        "id": "multi-turn-recovery",
+        "status": "failed",
+        "wall_s": 18.81048201199883,
+        "failure": "tool_sequence"
+      }
+    ],
+    "resources": {
+      "sample_duration_s": 278.778,
+      "host_swap_in_mib": 486.4453125,
+      "host_swap_in_mib_per_s": 1.7449200170027763,
+      "host_swap_out_mib": 62.28515625,
+      "service_major_faults_delta": 6598,
+      "host_peak_vram_used_mib": 7235.223,
+      "host_minimum_vram_headroom_mib": 940.777,
+      "bash_start_ms_median": 4.202500000000001,
+      "bash_start_ms_p95": 5.842
+    }
+  },
+  "isolation_checks": {
+    "passed": 31,
+    "failed": 0
+  },
+  "heldout": "not-run",
+  "installed_profile_command": "pi-local",
+  "server_model": "Qwen4-35B-A3B-Unbound v1.2 IQ3_XXS + IQ4_NL PLE",
+  "server_fit_target_mib": 2048,
+  "file_sha256": {
+    "fit-1024-development.jsonl": "42965773cabd9796f889d5920e5a6da756b3318983dc820a70eb189c84e7d175",
+    "fit-2048-development.jsonl": "cae07834103a616a5a3bb97c00cab2fc332c74c4002edb042fa470f0aaf45372",
+    "final-development.jsonl": "75fa8163c54b4346344b2ab125c7b81eac18674fe91ca66077edf09d296aad4b",
+    "final-protocol.jsonl": "77b6a26cd321ff69aa37a80ad9dfd919fc695dfa70ed381c9edbb49cc53a64ac",
+    "final-integration.jsonl": "957d638abe774d586af2ac7ff515ad23e63566c049f43ad3ef9f2ec5402bc234",
+    "post-upd-smoke.jsonl": "e423f98f69bf1d863f27167cbab4fe67639e6eeed541cdb36c7ab6684e56f079",
+    "post-upd-verification.json": "0591a5be359e9ad2e03975595b84964a659120925313b0b083a1d710708d514d"
+  },
+  "post_upd_verification": {
+    "command": "fish -ic 'upd'",
+    "exit_code": 0,
+    "active_and_boot_generation_match": true,
+    "saved_model_is_advertised": true,
+    "health_http": 200,
+    "configured_vram_reserve_mib": 2048,
+    "post_update_smoke_passed": 2,
+    "post_update_smoke_wall_s": 10.50321800200254,
+    "desktop_window_confirmed": true
+  }
+}

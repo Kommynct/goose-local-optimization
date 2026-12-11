@@ -28,8 +28,9 @@ PI_REVISION = "867444aa64f64a5dd69efe74a620530fa5fd37ea"
 TOOLS = "read,bash,edit,write"
 MAX_BODY = 1024 * 1024
 PROMPT = ("You are a coding assistant working in /workspace. Inspect relevant files before editing. "
+          "Prefer read, edit, and write for files. Use bash for commands and tests. "
           "Make only the requested changes and run targeted checks when available. "
-          "Follow the user's requested response format exactly.")
+          "Follow the user's requested response format exactly. For value-only answers, use plain text.")
 
 
 class Unavailable(Exception):

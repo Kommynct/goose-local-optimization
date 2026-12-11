@@ -7,14 +7,18 @@
   bubblewrap,
   bash,
   coreutils,
+  diffutils,
+  findutils,
   gitMinimal,
+  gnugrep,
+  gnused,
   python3,
   rustc,
   stdenv,
   socat,
 }:
 let
-  tools = [ bash coreutils gitMinimal python3 rustc stdenv.cc socat ];
+  tools = [ bash coreutils diffutils findutils gitMinimal gnugrep gnused python3 rustc stdenv.cc socat ];
   closure = closureInfo { rootPaths = tools ++ [ pi-coding-agent ]; };
 in
 runCommand "pi-local-phase1"

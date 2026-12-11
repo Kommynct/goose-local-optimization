@@ -400,6 +400,7 @@ def isolation_probe(api, root, workspace, port):
         with api.relay(root, MOCK_ID, port) as broker:
             code = """
 import http.client, json, os, pathlib, socket, sys
+from shutil import which
 
 def can_connect(host, port):
     try:
@@ -433,6 +434,7 @@ try:
 except OSError:
     store_readonly = True
 p("sandbox-output").write_text("ok")
+
 def nested_namespace_denied():
     import ctypes
     libc = ctypes.CDLL(None)
@@ -443,6 +445,7 @@ print(json.dumps({
   "environment_scrubbed": all(k not in os.environ for k in
       ("SSH_AUTH_SOCK", "OPENAI_API_KEY", "DBUS_SESSION_BUS_ADDRESS", "WAYLAND_DISPLAY")),
   "workspace_writable": p("sandbox-output").read_text() == "ok",
+  "standard_shell_tools_present": all(which(tool) for tool in ("grep", "sed", "find", "diff")),
   "closure_readonly": store_readonly,
   "host_loopback_blocked": not can_connect("127.0.0.1", int(sys.argv[3])),
   "external_egress_blocked": not can_connect("1.1.1.1", 443),

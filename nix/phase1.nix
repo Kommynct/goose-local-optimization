@@ -34,6 +34,7 @@ runCommand "pi-local-phase1"
   ''
     mkdir -p "$out/bin" "$out/share"
     cp -r ${../phase1} "$out/share/phase1"
+    cp -r ${../desktop} "$out/share/pi-local-desktop"
     makeWrapper ${python3}/bin/python3 "$out/bin/phase1" \
       --add-flags "-I $out/share/phase1/local.py" \
       --set PHASE1_CLOSURE ${closure}/store-paths \
@@ -46,4 +47,8 @@ runCommand "pi-local-phase1"
       --set PHASE1_GIT ${gitMinimal}/bin/git \
       --set PHASE1_SHELL_TOOLS ${lib.makeBinPath [ coreutils ]}
     makeWrapper "$out/bin/phase1" "$out/bin/pi-local" --add-flags launch
+    for command in pi-local-low-priority update-pi-local; do
+      makeWrapper ${bash}/bin/bash "$out/bin/$command" \
+        --add-flags "$out/share/pi-local-desktop/$command"
+    done
   ''

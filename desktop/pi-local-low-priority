@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+exec systemd-run --user --scope --quiet --collect --slice=app.slice \
+  --unit="app-pi-local-$$" --property=CPUWeight=10 --property=CPUQuota=400% \
+  --property=IOWeight=10 -- nice -n 15 ionice -c 3 \
+  "${PI_LOCAL_PROFILE:-$HOME/.nix-profile}/bin/pi-local" --vram-reserve 3072 "$@"

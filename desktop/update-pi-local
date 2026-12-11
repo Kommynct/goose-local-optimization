@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo=https://github.com/Kommynct/goose-local-optimization.git
+ref=refs/heads/phase-1-local-pi
+profile=${PI_LOCAL_PROFILE:-$HOME/.nix-profile}
+bin_dir=$HOME/.local/bin
+applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+
+publish_file() {
+  local source=$1 target=$2 mode=$3 temp
+  temp=$(mktemp "${target}.XXXXXX")
+  install -m "$mode" "$source" "$temp"
+  mv -fT "$temp" "$target"
+}
+
+install_desktop() {
+  local source=$1 entry
+  mkdir -p "$bin_dir" "$applications"
+  publish_file "$source/pi-local-low-priority" "$bin_dir/pi-local-low-priority" 755
+  publish_file "$source/update-pi-local" "$bin_dir/update-pi-local" 755
+  entry=$(mktemp "$applications/.pi-local.XXXXXX")
+  cat >"$entry" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Pi Local
+Comment=Offline coding agent
+Exec=/run/current-system/sw/bin/alacritty --class pi-local --title "Pi Local" -e "$bin_dir/pi-local-low-priority"
+TryExec=$bin_dir/pi-local-low-priority
+Icon=utilities-terminal
+Terminal=false
+Categories=Development;
+Keywords=Pi;Coding;Offline;
+EOF
+  chmod 644 "$entry"
+  mv -fT "$entry" "$applications/pi-local.desktop"
+}
+
+if [[ ${1:-} == --install-desktop && $# == 1 ]]; then
+  install_desktop "$(dirname -- "$(realpath -- "$0")")"
+  exit 0
+fi
+if [[ $# != 0 ]]; then
+  printf '%s\n' 'Usage: update-pi-local' >&2
+  exit 2
+fi
+
+runtime=${XDG_RUNTIME_DIR:?A desktop user session is required}
+exec 9>"$runtime/update-pi-local.lock"
+flock -n 9 || { printf '%s\n' 'Pi update already in progress' >&2; exit 1; }
+
+old=
+if [[ -x $profile/bin/pi-local ]]; then
+  old=$(dirname -- "$(dirname -- "$(realpath -- "$profile/bin/pi-local")")")
+fi
+revision=$(git ls-remote --exit-code "$repo" "$ref" | cut -f1)
+[[ $revision =~ ^[0-9a-f]{40}$ ]]
+candidate=$(nix build --no-link --print-out-paths "github:Kommynct/goose-local-optimization/$revision#phase1")
+"$candidate/bin/pi-local" --help >/dev/null
+
+if [[ $old != "$candidate" ]]; then
+  if [[ -n $old ]]; then
+    entry=$(nix profile list --profile "$profile" --json | jq -er --arg old "$old" \
+      '.elements | to_entries[] | select(.value.storePaths | index($old)) | .key')
+    nix profile remove --profile "$profile" "$entry"
+  fi
+  if ! nix profile add --profile "$profile" --priority 0 "$candidate"; then
+    if [[ -n $old ]]; then nix profile add --profile "$profile" --priority 0 "$old"; fi
+    exit 1
+  fi
+  printf 'Installed Pi revision %s\n' "$revision"
+else
+  printf 'Pi is already current at %s\n' "$revision"
+fi
+install_desktop "$candidate/share/pi-local-desktop"

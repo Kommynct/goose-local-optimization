@@ -59,3 +59,16 @@ The launcher works from any directory. Its default file workspace is the private
 The bundled tool extension pages reads to 80 lines and limits large result previews to 2 KiB before compaction. It provides a continuation offset for longer files and retains both ends of large shell output. Positive decimal strings work as read offsets. The optional `finalNewline` write parameter preserves an explicitly requested final newline. The sandbox still disables discovered extensions. The model reasoning effort and sampling temperature can be selected with `--effort` and `--temperature`.
 
 The installed default uses reasoning effort `none`, temperature 0.2 and a 2 GiB target GPU margin. Embedded MTP is enabled for the installed Unbound GGUF. Use `pi-local --speculation none` for ordinary decoding. A different `--gguf` path defaults to ordinary decoding. Use `pi-local --effort high` for more deliberation. The `--no-warmup` and `--vram-reserve` flags support startup and GPU margin comparisons.
+
+## Walker and updates
+
+Build and install the user-local launcher and updater from this checkout.
+
+```sh
+nix build .#phase1
+bash ./result/share/pi-local-desktop/update-pi-local --install-desktop
+```
+
+Search for **Pi Local** in Walker. Alacritty runs Pi in a transient user scope with CPU and disk weights of 10, a CPU quota equivalent to four logical cores, nice level 15, and idle disk I/O priority. The launcher requests a 3 GiB GPU memory fit margin. Commands and inference inherit the scope, which closes with the session. The same profile can be started in a terminal with `pi-local-low-priority`.
+
+Run `update-pi-local` from Fish to check `phase-1-local-pi` on GitHub, build that exact revision with Nix, install it into the current profile, and refresh the desktop files. The updater compares Nix outputs before changing the profile and restores the previous output if installation fails. The branch [phase-1-protocol-followup](https://github.com/Kommynct/goose-local-optimization/tree/phase-1-protocol-followup) contains the experimental edit implementation, rejected variants and benchmark results for future work.

@@ -30,7 +30,7 @@ OUTPUT = 2048
 PI_REVISION = "867444aa64f64a5dd69efe74a620530fa5fd37ea"
 TOOLS = "read,bash,edit,write"
 MAX_BODY = 1024 * 1024
-DEFAULT_EFFORT = "low"
+DEFAULT_EFFORT = "none"
 DEFAULT_TEMPERATURE = 0.2
 PROMPT = ("You are a coding assistant working in /workspace. Follow requested steps in order. "
           "For a named file, use read for inspection, write for creation, and edit for replacements. "
@@ -462,6 +462,7 @@ def inference_options(parser):
                         help="Unload model after this many idle seconds while Pi is open")
     parser.add_argument("--poll", type=int, choices=range(0, 101), metavar="0..100", default=DEFAULT_POLL)
     parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"), default="none")
+    parser.add_argument("--no-warmup", action="store_true", help="Skip llama.cpp's startup warmup")
 
 
 def terminate(_signum, _frame):

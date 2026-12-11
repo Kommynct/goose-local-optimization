@@ -84,20 +84,25 @@ def backend_flags(args, endpoint):
         raise Unavailable(f"GGUF is unavailable at {configured}") from exc
     if not model.is_file() or not os.access(model, os.R_OK):
         raise Unavailable(f"GGUF is not a readable file: {model}")
-    return [
+    flags = [
         os.environ["PHASE1_LLAMA"], "--model", str(model), "--host", str(endpoint),
         "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
         "--fit-target", "2048", "--lazy-mode", "auto", "--cache-ram", "256",
         "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
         "--spec-type", args.speculation,
     ]
+    if args.no_warmup:
+        flags.append("--no-warmup")
+    return flags
 
 
 @contextlib.contextmanager
-def managed_backend(args, *, announce=False):
+def managed_backend(args, *, announce=False, log_path=None):
     root = runtime_directory()
     fd = os.open(root / "backend.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(fd, "r+") as lock, tempfile.TemporaryFile() as log:
+    with os.fdopen(fd, "r+") as lock, (
+        log_path.open("x+b") if log_path else tempfile.TemporaryFile()
+    ) as log:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:

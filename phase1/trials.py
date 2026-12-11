@@ -269,7 +269,8 @@ def trial_command(api, args, task_set, cases):
     provenance.setdefault("config", {}).update(reasoning_effort=args.effort,
                                                 temperature=args.temperature,
                                                 poll=args.poll, idle_seconds=args.idle_seconds,
-                                                spec=args.speculation, backend_lifetime="session")
+                                                spec=args.speculation, warmup=not args.no_warmup,
+                                                backend_lifetime="session")
     if args.seed is not None:
         provenance.setdefault("config", {})["seed"] = args.seed
     if args.project:
@@ -281,7 +282,8 @@ def trial_command(api, args, task_set, cases):
     compact = not args.no_compaction
     with args.output.open("x") as out, contextlib.ExitStack() as ownership:
         try:
-            endpoint, startup_s = ownership.enter_context(api.managed_backend(args))
+            log_path = args.traces / "llama-server.log" if args.traces else None
+            endpoint, startup_s = ownership.enter_context(api.managed_backend(args, log_path=log_path))
             selected = api.model_id(args.model_id, endpoint)
         except api.Unavailable:
             for case in cases:
@@ -535,7 +537,7 @@ with socketserver.UnixStreamServer(sys.argv[sys.argv.index("--host") + 1], Handl
     fake.chmod(0o700)
     model = root / "fixture.gguf"
     model.touch()
-    args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, speculation="none")
+    args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, speculation="none", no_warmup=False)
     checks = {}
     with patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(root), "PHASE1_LLAMA": str(fake)}), \
             patch("backend.STARTUP_TIMEOUT", 5):

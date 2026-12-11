@@ -20,6 +20,6 @@ Documents:
 - [DECISIONS.md](DECISIONS.md): accepted, rejected, and deferred choices.
 - [CODEX_TASKS.md](CODEX_TASKS.md): narrowly scoped work reserved for the local machine.
 
-**Evaluation status:** the on-demand results cover model-independent validation, live smoke, development and tool protocol checks. [BENCHMARKS.md](BENCHMARKS.md) defines the remaining held-out evaluation. Native memory changes require trained projections and a modified Qwen4Exp forward graph.
+**Evaluation status:** the on-demand results cover model-independent validation, live smoke, development and tool protocol checks. [BENCHMARKS.md](BENCHMARKS.md) defines the remaining held-out evaluation. [HANDOFF.md](HANDOFF.md) maps the installed setup, experiments, branch and updater workflow, and the user's goals for Google Search and Codex replacement. Native memory changes require trained projections and a modified Qwen4Exp forward graph.
 
 Research is a snapshot, not a promise of performance. Source versions, assumptions and open issues are recorded in RESEARCH.md.

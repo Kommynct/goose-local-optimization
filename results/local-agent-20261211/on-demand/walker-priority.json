@@ -1,0 +1,13 @@
+{
+  "transient_scope": true,
+  "cpu_weight": "10",
+  "cpu_quota_period": "400000 100000",
+  "io_weight": "default 10",
+  "nice": 15,
+  "disk_priority": "idle",
+  "fit_target_mib": 3072,
+  "inference_passed": true,
+  "backend_absent_after_exit": true,
+  "socket_absent_after_exit": true,
+  "scope_absent_after_exit": true
+}

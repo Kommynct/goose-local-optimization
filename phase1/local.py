@@ -36,8 +36,8 @@ PROMPT = ("You are a coding assistant in /workspace. Follow the user's tool choi
           "When the inputs for a requested tool call are known, call it immediately. Read only to get "
           "missing information. The edit tool checks whether the supplied old text matches. Use "
           "finalNewline=true when creating a file that needs a trailing newline. Trust the success receipt "
-          "for a literal file change. Once the final requested tool call succeeds, reply directly from "
-          "its result. Reserve read and bash for new information or requested verification. "
+          "for a literal file change. If that was the final requested action, reply with the result "
+          "immediately. Reserve read and bash for new information or requested verification. "
           "Run relevant tests when changing behavior. If the user asks for exact text, copy it verbatim "
           "into the final answer without any narration or formatting. For direct questions, answer directly.")
 

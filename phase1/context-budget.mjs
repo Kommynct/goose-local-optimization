@@ -53,6 +53,7 @@ export default function contextBudget(pi) {
   const edit = createEditToolDefinition(process.cwd());
   const read = createReadToolDefinition(process.cwd());
   const write = createWriteToolDefinition(process.cwd());
+  let previousReadFailed = false;
   pi.registerTool({
     ...read,
     description: "Inspect a page of text when requested or when you need to discover the content. " +
@@ -117,9 +118,19 @@ export default function contextBudget(pi) {
   });
 
   pi.on("tool_result", async (event) => {
+    const recoveredRead = event.toolName === "read" && !event.isError && previousReadFailed;
+    previousReadFailed = event.toolName === "read" && event.isError;
     const text = event.content.filter((part) => part.type === "text").map((part) => part.text).join("\n");
     const bytes = Buffer.from(text);
-    if (bytes.length <= RESULT_BYTES) return;
+    if (bytes.length <= RESULT_BYTES) {
+      if (recoveredRead) {
+        const status = "Read succeeded after the previous error. Use the result below directly for the requested read.";
+        if (bytes.length + Buffer.byteLength(status) + 1 <= RESULT_BYTES) {
+          return { content: [{ type: "text", text: status }, ...event.content] };
+        }
+      }
+      return;
+    }
     const preview = event.toolName === "read" && !event.isError
       ? readPreview(bytes, Number(event.input.offset ?? 1))
       : await shellPreview(text, bytes, event.details);

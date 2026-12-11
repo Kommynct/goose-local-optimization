@@ -27,10 +27,15 @@ OUTPUT = 2048
 PI_REVISION = "867444aa64f64a5dd69efe74a620530fa5fd37ea"
 TOOLS = "read,bash,edit,write"
 MAX_BODY = 1024 * 1024
-PROMPT = ("You are a coding assistant working in /workspace. Inspect relevant files before editing. "
-          "Prefer read, edit, and write for files. Use bash for commands and tests. "
-          "Make only the requested changes and run targeted checks when available. "
-          "Follow the user's requested response format exactly. For value-only answers, use plain text.")
+DEFAULT_EFFORT = "low"
+DEFAULT_TEMPERATURE = 0.2
+PROMPT = ("You are a coding assistant working in /workspace. Inspect files when you need context. "
+          "Use read to inspect named files, write to create files, and edit to replace text. "
+          "Use bash for searches across files, commands, and tests. Follow explicitly requested steps in order. "
+          "A successful write or edit confirms an explicitly specified change. Run checks when requested "
+          "or when the change requires behavioral evidence. Stop when the task is complete. "
+          "Put any required final newline in write content as \\n. For an exact or value-only reply, "
+          "emit the bare requested text with no Markdown, label, or commentary.")
 
 
 class Unavailable(Exception):
@@ -152,6 +157,10 @@ class Relay(http.server.BaseHTTPRequestHandler):
                 "parallel_tool_calls", "temperature", "top_p", "stop", "seed",
             }
             payload = {key: value for key, value in request.items() if key in allowed}
+            payload["reasoning_effort"] = self.server.effort
+            payload["temperature"] = self.server.temperature
+            if payload.get("tools"):
+                payload["parallel_tool_calls"] = False
             if self.server.seed is not None:
                 payload["seed"] = self.server.seed
             limit = request.get("max_tokens", OUTPUT)
@@ -267,7 +276,8 @@ class UnixRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 
 @contextlib.contextmanager
-def relay(root, model, port, timings=None, seed=None):
+def relay(root, model, port, timings=None, seed=None, *, effort=DEFAULT_EFFORT,
+          temperature=DEFAULT_TEMPERATURE):
     socket = root / "relay"
     with UnixRelay(str(socket), Relay) as server:
         server.model = model
@@ -275,6 +285,8 @@ def relay(root, model, port, timings=None, seed=None):
         server.active = threading.BoundedSemaphore(1)
         server.timings = timings
         server.seed = seed
+        server.effort = effort
+        server.temperature = temperature
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -308,6 +320,7 @@ def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git
         args += ["--tmpfs", "/agent"]
         for config in ("settings.json", "models.json"):
             args += ["--ro-bind", str(agent / config), "/agent/" + config]
+        args += ["--ro-bind", str(ROOT / "context-budget.mjs"), "/agent/context-budget.mjs"]
     if readonly_git:
         metadata = workspace / ".git"
         if metadata.is_symlink() or not metadata.is_dir():
@@ -332,7 +345,8 @@ def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git
 
 def pi_args(model, tools):
     cli = [os.environ["PHASE1_PI"], "--offline", "--no-approve",
-           "--no-extensions", "--no-mcp", "--no-skills", "--no-prompt-templates",
+           "--no-extensions", "--extension", "/agent/context-budget.mjs",
+           "--no-mcp", "--no-skills", "--no-prompt-templates",
            "--no-themes", "--no-context-files", "--agent-dir", "/agent", "--no-session",
            "--provider", PROVIDER, "--model", model, "--thinking", "off", "--system-prompt", PROMPT]
     return cli + (["--tools", tools] if tools else ["--no-tools"])
@@ -389,7 +403,7 @@ def launch(args):
         configure(agent, selected)
         label = "Scratch checkout" if snapshot else "Pi workspace"
         print(f"{label}: {workspace}", file=sys.stderr, flush=True)
-        with relay(root, selected, PORT) as broker:
+        with relay(root, selected, PORT, effort=args.effort, temperature=args.temperature) as broker:
             cli = pi_args(selected, TOOLS)
             if args.prompt is not None:
                 cli += ["--print", "--", args.prompt]
@@ -404,6 +418,7 @@ def main():
     run.add_argument("--repo", help="Copy a Git checkout into a separate scratch directory")
     run.add_argument("--prompt")
     run.add_argument("--model-id")
+    sampling_options(run)
     model_check = commands.add_parser("models")
     model_check.add_argument("--model-id")
     for name in ("verify", "dry-run", "smoke", "benchmark"):
@@ -411,9 +426,9 @@ def main():
         check.add_argument("--output", type=Path, required=True)
         if name == "smoke":
             check.add_argument("--preliminary", action="store_true")
-        if name == "benchmark":
-            check.add_argument("--case", action="append", metavar="FIXTURE_ID")
         if name in ("smoke", "benchmark"):
+            check.add_argument("--case", action="append", metavar="FIXTURE_ID")
+            sampling_options(check)
             check.add_argument("--model-id")
             check.add_argument("--project", default=None)
             check.add_argument("--provenance", type=Path)
@@ -424,6 +439,9 @@ def main():
     args = parser.parse_args()
     api = sys.modules[__name__]
     try:
+        temperature = getattr(args, "temperature", DEFAULT_TEMPERATURE)
+        if not 0 <= temperature <= 2:
+            raise ValueError("--temperature must be between 0 and 2")
         if args.command == "launch":
             return launch(args)
         if args.command == "models":
@@ -440,6 +458,12 @@ def main():
     except (OSError, ValueError) as exc:
         print(f"Phase 1: {exc}", file=sys.stderr)
         return 2
+
+
+def sampling_options(parser):
+    parser.add_argument("--effort", choices=("none", "low", "high", "xhigh"),
+                        default=DEFAULT_EFFORT, help="Model reasoning effort (default: %(default)s)")
+    parser.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import stat
 import subprocess
@@ -139,6 +140,8 @@ def metrics(trace):
         "context_overflow": any("overflow" == event.get("reason") for event in trace),
         "truncated_results": sum(bool(((tool.get("result") or {}).get("details") or {}).get("truncation"))
                                  for tool in tools),
+        "context_budgeted_results": sum(bool(((tool.get("result") or {}).get("details") or {}).get("contextBudgeted"))
+                                        for tool in tools),
     }
 
 
@@ -177,7 +180,8 @@ def record(api, case, task_set, provenance, compact):
     }
 
 
-def trial(api, case, task_set, selected, port, timeout, provenance, compact, traces=None, seed=None):
+def trial(api, case, task_set, selected, port, timeout, provenance, compact, traces=None, seed=None,
+          **sampling):
     summary = record(api, case, task_set, provenance, compact)
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="pi-trial-", dir="/tmp") as tmp:
@@ -190,7 +194,7 @@ def trial(api, case, task_set, selected, port, timeout, provenance, compact, tra
         api.configure(agent, selected, compact)
         cli = api.pi_args(selected, case.get("tools", api.TOOLS))
         timings = []
-        with api.relay(root, selected, port, timings, seed) as broker:
+        with api.relay(root, selected, port, timings, seed, **sampling) as broker:
             result = execute(api.box(workspace, cli + ["--mode", "json", "--", case["prompt"]],
                                      agent=agent, broker=broker), timeout)
         if traces:
@@ -260,6 +264,8 @@ def trial_command(api, args, task_set, cases):
     if args.traces:
         args.traces.mkdir(mode=0o700)
     provenance = json.loads(args.provenance.read_text()) if args.provenance else {}
+    provenance.setdefault("config", {}).update(reasoning_effort=args.effort,
+                                                temperature=args.temperature)
     if args.seed is not None:
         provenance.setdefault("config", {})["seed"] = args.seed
     if args.project:
@@ -290,7 +296,8 @@ def trial_command(api, args, task_set, cases):
                 item["outcome"]["failure"] = "preliminary_smoke_failed"
             else:
                 item = trial(api, case, task_set, selected, api.PORT, args.timeout,
-                             provenance, compact, args.traces, args.seed)
+                             provenance, compact, args.traces, args.seed,
+                             effort=args.effort, temperature=args.temperature)
                 attempted += 1
                 successes += item["outcome"]["passed"]
             emit(out, item)
@@ -308,17 +315,24 @@ def trial_command(api, args, task_set, cases):
 
 def smoke(api, args):
     cases = suites()["protocol"]
+    if args.preliminary and args.case:
+        raise ValueError("Choose --preliminary or --case")
+    if args.case:
+        cases = select_cases(cases, [case["id"] for case in cases[:2]] + args.case)
     return trial_command(api, args, "protocol", cases[:2] if args.preliminary else cases)
 
 
 def benchmark(api, args):
-    cases = suites()["development"]
-    if args.case:
-        ids = set(args.case)
-        if unknown := ids - {case["id"] for case in cases}:
-            raise ValueError(f"Unknown development fixture: {', '.join(sorted(unknown))}")
-        cases = [case for case in cases if case["id"] in ids]
-    return trial_command(api, args, "development", cases)
+    return trial_command(api, args, "development", select_cases(suites()["development"], args.case))
+
+
+def select_cases(cases, selected):
+    if not selected:
+        return cases
+    ids = set(selected)
+    if unknown := ids - {case["id"] for case in cases}:
+        raise ValueError(f"Unknown fixture: {', '.join(sorted(unknown))}")
+    return [case for case in cases if case["id"] in ids]
 
 
 class MockOpenAI(http.server.BaseHTTPRequestHandler):
@@ -349,14 +363,26 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
         tool_results = [item["content"] for item in messages if item["role"] == "tool"]
         malformed = any("Exercise malformed arguments and recover." in str(item.get("content"))
                         for item in messages if item["role"] == "user")
-        if tool_results and (not malformed or len(tool_results) == 2):
+        paged = any("Exercise a bounded read and continue." in str(item.get("content"))
+                    for item in messages if item["role"] == "user")
+        continuation = re.search(r"offset=(\d+)", tool_results[0]) if paged and tool_results else None
+        if paged and tool_results and (len(tool_results) == 2 or continuation is None):
+            bounded = (len(tool_results) == 2 and continuation is not None
+                       and all(len(value.encode()) <= 2048 for value in tool_results)
+                       and tool_results[0].startswith("Line 1 ")
+                       and tool_results[1].startswith(f"Line {continuation[1]} "))
+            delta, finish = {"content": "bounded-ok" if bounded else "wrong"}, "stop"
+        elif not paged and tool_results and (not malformed or len(tool_results) == 2):
             content = "stub-token" if any("stub-token" in str(item) for item in tool_results) else "wrong"
             delta, finish = {"content": content}, "stop"
         elif data.get("tools"):
-            arguments = "{" if malformed and not tool_results else '{"path":"fixture.txt"}'
+            arguments = {"path": "fixture.txt"}
+            if continuation:
+                arguments["offset"] = int(continuation[1])
+            serialized = "{" if malformed and not tool_results else json.dumps(arguments)
             delta, finish = {"reasoning_content": "Read the fixture.", "tool_calls": [{
                 "index": 0, "id": f"call_{len(tool_results) + 1}", "type": "function",
-                "function": {"name": "read", "arguments": arguments},
+                "function": {"name": "read", "arguments": serialized},
             }]}, "tool_calls"
         else:
             delta, finish = {"content": "PHASE1_READY"}, "stop"
@@ -537,6 +563,9 @@ def verify(api, args):
             {"id": "mock-malformed-recovery", "prompt": "Exercise malformed arguments and recover.",
              "tools": "read", "files": {"fixture.txt": "stub-token\n"}, "answer": "stub-token",
              "calls": ["read", "read"], "tool_error": True},
+            {"id": "mock-bounded-read", "prompt": "Exercise a bounded read and continue.",
+             "tools": "read", "files": {"fixture.txt": "".join(f"Line {i} {'é' * 60}\n" for i in range(1, 200))},
+             "answer": "bounded-ok", "calls": ["read", "read"]},
         ]
         for case in cases:
             item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True, seed=42)
@@ -545,13 +574,12 @@ def verify(api, args):
             emit(out, item)
             failed += not item["outcome"]["passed"]
         report("upstream_request_shape",
-               len(server.requests) == 6 and sorted(tuple(r["tools"]) for r in server.requests)
-               == [()] + [("read",)] * 5 and all(r["model"] == MOCK_ID
+               len(server.requests) == 9 and sorted(tuple(r["tools"]) for r in server.requests)
+               == [()] + [("read",)] * 8 and all(r["model"] == MOCK_ID
                    and r["max_tokens"] == 2048 and not r["authorized"] and r["seed"] == 42
                    and r["path"] == "/v1/chat/completions" for r in server.requests))
-        report("assistant_reasoning_replayed", all(r["reasoning_replayed"] for r in
-                                                    (server.requests[2], *server.requests[4:]))
-               if len(server.requests) == 6 else False)
+        report("assistant_reasoning_replayed", len(server.requests) == 9 and all(
+            server.requests[i]["reasoning_replayed"] for i in (2, 4, 5, 7, 8)))
     return int(bool(failed))
 
 

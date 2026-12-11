@@ -1,0 +1,51 @@
+# Codex local execution queue — small, ordered, implementation-ready
+
+**Only execute a task when explicitly assigned.** ChatGPT performs research, comparative architecture and review. Codex does not select a backend/model/harness or expand scope. Read AGENTS and BENCHMARKS; produce reproducible source and JSON evidence. No paid compute. Nix-only dependencies; no global npm/pip or automated `curl | sh`. Preserve user's NixOS configuration.
+
+## Task 01 — read-only backend capability and FOSS audit (FIRST; no model download)
+
+**Goal:** determine whether Mesa Vulkan and ROCm/HIP can enumerate Navi 23 / gfx1032; validate future FOSS-build requirements. No GPU/CPU boost tuning, no model inference, no local system changes.
+
+**Upstream sources:** llama.cpp `d3178706c44cca43ac5f4c37b60715f9aa254938`; Strata `7db50583baa0cb355bcb156cd51651260c771546` and issue #5261. Read their build docs and LICENSE.
+
+**Files:** new `results/local-preflight-YYYYMMDD/backend.json` plus `README.md` (sanitized). No application-source changes.
+
+**Approach:** inspect Nix packages from existing pinned system context. Read-only GPU identity through sysfs, detect `vulkaninfo` or invoke it through ephemeral Nix shell if necessary (one temporary tool, no permanent install), obtain Vulkan device/driver/extension summaries; check HIP/ROCm packages/toolkit and gfx1032 capability *without assuming absence of tools means lack of support*. Verify current Strata RX6000 package actually declares gfx1032 if contemplating binary (do not run binary yet). Record driver/ICD/kernel, license and source revision. No benchmark numbers unless measured. For user-shared command, fish one-liner ending `| wl-copy`.
+
+**Acceptance:** explicit `cpu: available`, `vulkan: yes|no|unknown`, `hip: yes|no|unknown`, Strata package status, failure reason, source/driver versions. All commands read-only; redacted environment and minimal file paths. **Rollback:** remove preflight result only; no system changes. **Stop:** any command requires administrator/root changes, fetching a non-FOSS component, or unsupported architecture bypass.
+
+## Task 02 — reproducible minimal llama.cpp CPU + Vulkan builds (after Task 01)
+
+**Goal:** build and smoke test two exact-source llama.cpp binaries; **do not download a model** yet.
+
+**Version:** `ggml-org/llama.cpp@d3178706c44cca43ac5f4c37b60715f9aa254938`. Pin nixpkgs revision in `flake.lock` and fetch hash; do not substitute `latest`. Nixpkgs [llama-cpp derivation](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ll/llama-cpp/package.nix) already contains CPU-all-variants and Vulkan support; use nixpkgs package override where compatible, or minimal pinned-source derivation if the packaged tag lacks Qwen4 features.
+
+**Files:** `flake.nix`, `flake.lock`, `nix/llama.nix` only if required, `results/local-preflight-YYYYMMDD/builds.json`. No system module edits. Build two independent outputs (CPU-only and `GGML_VULKAN=ON`) without debug log spam; do not build HIP in this task. Prefer pinned nixpkgs CMake, Ninja and Vulkan toolchain; verify exact CMake options in `docs/build.md`.
+
+**Commands expected after implementation:** `nix build .#llama-cpu`, `nix build .#llama-vulkan`, `nix flake check`, built `llama-server --help` and `--list-devices` (adjust only if pinned upstream CLI proves different); capture exact commands and exit codes. These targets are an API to **implement in this task**, not claims they already exist.
+
+**Acceptance:** both builds succeed; Vulkan executable identifies device/backend or clearly reports unavailable; CPU fallback runs; binary `--version`/help identifies source; build tree reproducible; no model bytes downloaded. FOSS dependency licenses documented. **Rollback:** revert single build commit, delete generated Nix store GC roots if any; leave NixOS config untouched. **Output:** source/build commit SHAs and machine-readable build manifests with duration, compiler, flags, target, backend inventory and errors.
+
+## Task 03 — single carefully selected model baseline (GATED; assign only after Task 01/02 review)
+
+**Goal:** one selected Apache-2.0 quant+matching PLE (or Strata pack+PLE if source-backed AMD path wins plausibility), a functional text inference and safe tool-call smoke. Do not download additional model families or vision/projector/MTP until need is proven. ChatGPT chooses exact HF repo, revision, file list, SHA-256, quant and total byte budget **before** Codex runs task.
+
+**Files:** `nix/` runtime profile only if needed; `results/local-model-YYYYMMDD/*` redacted JSONL and concise summary. Start 8K context and conservative VRAM reserve, keep browser active; fall back to CPU if Vulkan fails. Capture physical RAM, VRAM, major faults, swap in/out, TTFT, prompt/decode tok/s, Qwen4 chat-format tool-call JSON, tool-call parse success. Test lazy PLE auto and off only if both load without memory pressure.
+
+**Acceptance:** 3 repeatable short responses and 3 structured tool-call messages with no corruption/hang or sustained swapping. Failing fit/perf is valid evidence and should stop task. **Rollback:** stop process, remove task-only binaries/config, retain or delete downloaded model per user instruction; no permanent services. Do not claim multi-hour benchmark from a smoke.
+
+## Task 04 — matched FOSS harness A/B (GATED; after model baseline)
+
+**Goal:** Pi vs mini-SWE-agent at identical local inference backend/model/sampler/context/desktop workload; optional OpenCode/Goose only after two baselines are evaluated. Pin harness revisions when assigned. Pi provides llama router integration and native tools; mini-SWE has bash-only action interface. Restrict action scope to throwaway worktrees with network disabled for task execution.
+
+**Files:** small Nix package configs if needed; test harness wrappers only to normalize the same fixtures, `results/harness-YYYYMMDD/` JSONL. Never alter unmodified user repos.
+
+**Method:** BENCHMARKS development tasks then untouched holdout; capture turn counts, prompt sizes, elapsed, tool format errors, patch success and hidden checks. Same inference service shared, sequential paired runs and randomized order; control different tool schemas by reporting actual tokens and calls.
+
+**Acceptance:** credible completed-tasks/time comparison and failures with reproducible environment; recommendation reviewed by ChatGPT, not selected by Codex. **Rollback:** delete temporary worktrees and installed isolated binaries.
+
+## Later tasks (not authorized yet)
+Existing MoE cache autotune and PLE I/O sweep; MTP vs n-gram; bounded tool outputs; SQLite FTS5 project memory; independent holdout test. New kernels, quant converter, HIP patching and native neural memory require additional evidence and separate precise tasks.
+
+## First manual command when Task 01 is delegated
+Codex should favor read-only, fish-compatible diagnostics of the specific backend without repeating resolved CPU details. Where `vulkaninfo` is unavailable, an ephemeral `nix shell nixpkgs#vulkan-tools --command vulkaninfo --summary` is a candidate **only after verifying the exact package attribute and syntax against the pinned nixpkgs**. Never infer Vulkan failure from missing command alone.

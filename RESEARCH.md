@@ -1,0 +1,82 @@
+# Research record — 2026-12-11
+
+Labels: **SOURCE** = inspected upstream file or official card; **VENDOR** = unreplicated author benchmark/claim; **UNKNOWN** = requires local verification. The date and commit pins below are essential; update this document as upstream changes.
+
+## Source snapshot
+
+| Source | Revision / authority |
+|---|---|
+| llama.cpp | `d3178706c44cca43ac5f4c37b60715f9aa254938` on master (2026-12-11): [model](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/src/models/qwen4exp.cpp), [PLE](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/models.md), [MoE cache](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/moe-cache.md), [speculation](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/speculative.md), [CLI](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/common/arg.cpp) |
+| Pi | `earendil-works/pi` MIT; [local llama router](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md) and [custom endpoints](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md); main moving, pin at implementation |
+| Goose | `bcf21779dd7cfaa0ad5bee9c882d8de95044bd2f` (2026-12-10), Apache-2.0; [built-in memory](https://github.com/aaif-goose/goose/blob/bcf21779dd7cfaa0ad5bee9c882d8de95044bd2f/documentation/docs/mcp/memory-mcp.md), [agent loop](https://github.com/aaif-goose/goose/blob/bcf21779dd7cfaa0ad5bee9c882d8de95044bd2f/crates/goose/src/agents/state_machine_builder.rs) |
+| Strata | `Niko1221/Strata@7db50583baa0cb355bcb156cd51651260c771546`, MIT; [AMD guide](https://github.com/Niko1221/Strata/blob/main/docs/AMD_HIP.md), [older GPUs](https://github.com/Niko1221/Strata/blob/main/docs/OLDER_GPUS.md), [source build](https://github.com/Niko1221/Strata/blob/main/docs/SOURCE_INSTALL.md); gfx1032 [issue #5261](https://github.com/Niko1221/Strata/issues/5261) |
+| Other harnesses | [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) MIT, [OpenCode](https://github.com/anomalyco/opencode) MIT, [Aider](https://github.com/Aider-AI/aider) Apache-2.0. [Nix pi source build](https://github.com/earendil-works/pi/blob/main/README.md) verified. |
+| Official Qwen4 | [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), Apache-2.0; [HF engineering overview](https://huggingface.co/blog/qwen4); [vLLM architecture](https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html). |
+| Target modified model | [nokeepai Qwen4 Unbound](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound) and [GGUF](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF): advertised Apache-2.0; v1.2 GGUF split main+PLE. Pin HF commit and file hashes when actually downloading. |
+
+## Qwen4 architecture (SOURCE, official card)
+
+40 decoder layers: ten repeats of 3 Gated DeltaNet layers + 1 Qwen Sparse Attention (QSA) layer. Each layer has 256 routed experts, of which 8 plus 1 shared expert execute/token; 2048 hidden dimension, 4 gated-residual streams, top 512 QSA blocks (~2048 attended tokens), native context limit 1,048,576. Approx. 35B backbone and 20.48B hashed PLE/Engram rows (10,000,000 x 2048), **~56B total stored parameters despite '35B' model name**. Active backbone per token ~3–3.8B depending convention; active count is **not** RAM size. Only QSA layers use conventional KV; Gated DeltaNet also maintains recurrent states. One updated MTP layer released 2026-12-07. Qwen4's PLE table is a pretrained n-gram lookup, **not** a Titans test-time trainable memory and not an agent memory store. [Official](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [vLLM](https://vllm-project.github.io/2026/12/04/qwen4-35b-a3b.html)
+
+## GGUF memory arithmetic (published model-card sizes, not local measurements)
+
+nokeepai's GGUF splits model main+MTP and a separate PLE; quoted **GiB** as published:
+
+| Quant | Main | PLE | Total | Finding |
+|---|---:|---:|---:|---|
+| IQ2_M | 13.04 | 10.73 | **23.77** | smallest published in that repository, still > ~23 GiB RAM *before* runtime |
+| RCO-IQ3_XXS | 14.47 | 10.73 | 25.20 | higher main precision, larger |
+| IQ3_XXS | 15.27 | 10.73 | 26.00 | not a resident-RAM fit |
+| IQ4_XS | 19.28 | 10.73 | 30.01 | large desktop cost |
+| Q4_K_M | 21.63 | 13.11 | 34.74 | not a practical fully resident baseline |
+
+Source: [GGUF model card](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF). **Disk, mmap virtual bytes, resident physical RAM, VRAM and KV/recurrent/compute buffers are distinct.** GPU offload reduces host-resident weight needs, but desktop RAM is currently constrained and lazy PLE/expert reads can cause NVMe stalls. Do not infer success from being able to mmap or from the file fitting on disk. At 95 GiB free, plan downloads carefully and keep one selected variant.
+
+**Strata alternative (SOURCE model card + VENDOR quality claim):** MIT engine/source; Apache-2.0 [Compact pack](https://huggingface.co/strata-engine/Qwen4-35B-A3B-Strata) is 11.49 GB **plus mandatory 11.52 GB PLE** = 23.01 GB decimal (~21.43 GiB) before runtime/VRAM/caches, not an 11.49 GB complete model. Optional 0.38 GB MTP. VENDOR reports Compact next-token agreement 89.3% with BF16 over 36 prompts; **not coding-task accuracy**, hence no automatic quality acceptance. Balanced + PLE ~34.16 GB and likely less practical. Strata's engine claims hardware-specific placement, but must be benchmarked with desktop apps open.
+
+## Implemented upstream mechanisms (SOURCE)
+
+- **llama.cpp Qwen4:** Qwen4Exp graph including QSA, Gated DeltaNet, PLE, HC, MTP [source](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/src/models/qwen4exp.cpp). Check actual GGUF load and image/tool request; source implementation does not certify correctness on this GPU.
+- **PLE split:** `--shard` or `--ple` can replace the PLE table. Conversion supports separate PLE precision and `--tensor-type` overrides [docs/models.md](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/models.md), [llama-quant.cpp](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/src/llama-quant.cpp). Use matched version, never mix incompatible PLE.
+- **Lazy PLE:** `--lazy-mode on|auto|off`; default auto reads eligible >4 GiB tensors on demand through mmap [common/arg.cpp](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/common/arg.cpp). Useful to *test*, potentially slow with random PLE reads.
+- **MoE placement:** `--cpu-moe`, `--n-cpu-moe`, `--override-tensor` are implemented. `--moe-cache-mib` and `--moe-cache-cpu-share` expose expert caching; source and [tuner](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/scripts/moe-cache-tune.py). CUDA has enhanced in-graph handling; **Vulkan/HIP equivalence is NOT established**. Linux direct I/O for oversize host experts is documented. Tests before custom caching.
+- **MTP:** `--spec-type draft-mtp --spec-draft-n-max 3` available, source [speculative.md](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/speculative.md), [HF day-0 guide](https://huggingface.co/blog/qwen4). Need actual quant MTP metadata compatibility and acceptance on gfx1032.
+- **Draftless speculation:** `ngram-simple`, `ngram-map-k`, `ngram-mod` upstream; cheaper first than training EAGLE/DFlash auxiliaries. Long draft verification may **worsen** slow CPU/PCIe bottlenecks.
+- **Goose memory:** built-in MCP memory writes project/global files but [documentation](https://github.com/aaif-goose/goose/blob/bcf21779dd7cfaa0ad5bee9c882d8de95044bd2f/documentation/docs/mcp/memory-mcp.md) says it inserts *all* memories into each session's prompts. Thus good simple baseline, not a scalable retrieval store.
+- **Pi:** Nix source build, local llama router and OpenAI-compatible custom endpoint, project instructions, session persistence, local reasoning level control [docs](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/llama-cpp.md). Better-sized initial integration target than custom Goose patches (hypothesis).
+- **mini-SWE-agent:** bash-only action path, can function without native tool-calling support; [upstream README](https://github.com/SWE-agent/mini-swe-agent). Untrusted shell in throwaway worktrees only.
+- **Strata gfx1032:** [issue #5261](https://github.com/Niko1221/Strata/issues/5261) matches PCI ID 1002:73ef and reports a packaged target fix at 0.2.16 (2026-11-20); older AMD_HIP guide still lists only gfx1030/31. This is a **maintainer claim**, not a validated current gfx1032 runtime on this user's NixOS. Recheck package manifest/source before testing.
+- **Nix package trap:** `nixpkgs#goose` currently denotes [pressly/goose SQL migrations](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/go/goose/package.nix), **not** aaif Goose; use pinned upstream source if choosing Goose. Nixpkgs [llama-cpp](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ll/llama-cpp/package.nix) supports Vulkan/HIP switches; branch package version may lag required features.
+
+## Candidate ranking — hypothesis, not speed results
+
+| Priority | Candidate | Value | Risk / gate |
+|---|---|---|---|
+| 1 | Reproducible llama.cpp Vulkan vs CPU, minimal Pi harness | working FOSS reference, prompt reuse and direct local control | Vulkan ICD/Qwen4 kernel support, tool reliability |
+| 2 | Strata Compact+PLE source-backed AMD backend | potentially more weight/expert residency within resource ceiling | gfx1032 validation; documented quant drift may reduce code correctness |
+| 3 | PLE lazy/off + host residency, MoE cache and quant offload placement | most plausible hardware bottleneck on 8 GiB/23 GiB | page faults, PCIe, shared desktop memory |
+| 4 | Qwen MTP and n-gram speculation | existing code, low implementation effort | accepted draft length vs extra memory/verification overhead |
+| 5 | Prompt-prefix caching, bounded tool output and persistent indexed memory | fewer repeated prefills/roundtrips, likely useful even if decode slow | context/tool-call correctness and retrieval false positives |
+| 6 | mini-SWE-agent vs Pi/Goose/OpenCode matched tasks | tool semantics can dominate token speed | methodology/format differences |
+| 7 | expert-specific requantization or custom GPU kernel | possible large gains after profiling | heavy engineering; quality validation |
+| 8 | EAGLE-3/DFlash, native Titans/MIRAS, H2O/SnapKV/Quest custom ports | interesting research | extra compatible weights, online training, sparse/recurrent incompatibility; **defer** |
+
+## Neural memory literature — no claim of Qwen4 plug-and-play
+
+- [Titans (NeurIPS 2025)](https://proceedings.neurips.cc/paper_files/paper/2025/hash/a4ca07aa108036f80cbb5b82285fd4b1-Abstract-Conference.html): trained neural long-term memory with test-time updates alongside short-term attention.
+- [MIRAS](https://arxiv.org/abs/2504.13173): framework varying associative memory form, attentional-bias objective, retention gate and update algorithm (Moneta, Yaad, Memora).
+- [ATLAS](https://arxiv.org/abs/2505.23735): memory optimization over current/past tokens; new trained architecture, not a GGUF runtime switch.
+- [Nested Learning / HOPE](https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/): nested learning rates / continual memory architecture; no proof pretrained Qwen4 benefits from an untrained plug-in.
+- [Google Research overview](https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/) describes architecture, not a production local agent-memory implementation.
+- Third-party PyTorch experiments are **unofficial** (e.g. [reproduction](https://github.com/aryateja2106/neural-memory-reproduction)); never relabel RAG as Titans. For coding-session recall begin with persistent *retrieval*, instrument precision and false recall, then compare trained external associative memory only if strong retrieval baseline fails.
+
+## Open compatibility questions
+
+1. gfx1032: Vulkan/RADV actual device enumeration, ROCm HIP toolchain and compiled kernels, Strata RX6000 packaged target.
+2. Correct Qwen4 GGUF tool-call/chat template and `reasoning_effort` behavior; MTP acceptance; repeated prefix caching of recurrent and QSA state.
+3. Actual host RAM/VRAM page residency and PLE read pattern under browser load; whether source pack can be runnable without excessive swap.
+4. Minimal enough task-quality quant: IQ2_M versus Strata Compact; need independent coding tasks. No selected quant yet.
+5. License audit of final runtime's linked artifacts and any downloadable ROCm binaries beyond repository SPDX declarations.
+6. If tool-call reliability is poor, whether mini-SWE bash-only beats native structured tools.
+
+No trustworthy local performance benchmarks have been run. Source availability and vendor benchmarks do **not** settle fastest option.

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "source": "real_native_rocm",
+  "startup_s": 9.021315357000276,
+  "backend_count_while_open": 1,
+  "tcp_port_closed_while_open": true,
+  "tcp_port_closed_after_exit": true,
+  "socket_removed_after_exit": true,
+  "backend_absent_after_exit": true,
+  "unloaded_while_idle": true,
+  "wake_response_passed": true,
+  "wake_request_s": 5.837334570998792,
+  "host_vram_mib": {
+    "before": 1292.40234375,
+    "active": 7490.8359375,
+    "sleeping": 1515.30078125,
+    "after": 1310.63671875
+  }
+}

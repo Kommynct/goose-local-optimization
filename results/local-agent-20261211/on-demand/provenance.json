@@ -1,0 +1,31 @@
+{
+  "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+  "model": {
+    "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+    "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+    "release": "v1.2",
+    "license": "Apache-2.0",
+    "quant": "IQ3_XXS + IQ4_NL PLE",
+    "sha256": {
+      "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+      "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    }
+  },
+  "hardware": {
+    "gpu_arch": "gfx1032",
+    "ram_gib": 23,
+    "vram_gib": 8
+  },
+  "config": {
+    "backend": "rocm",
+    "context": 8192,
+    "parallel": 1,
+    "gpu_layers": -1,
+    "lazy_mode": "auto",
+    "cache_ram_mib": 256,
+    "offline": true,
+    "spec": "none",
+    "threads": 12,
+    "fit_target_mib": 2048
+  }
+}

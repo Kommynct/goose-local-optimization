@@ -1,0 +1,1294 @@
+{
+  "schema_version": 1,
+  "fixture_sha256": "5ed414f36c01bfc78b558ab3b9015bdc81366fd1d56454b5e034e66d18d15679",
+  "benchmark_spec_sha256": "a214612d05b9cbdbd9ab55b1378fe3b0abeee721abcc926afb2a4afa05f73a5b",
+  "native_lifecycle": {
+    "schema_version": 1,
+    "source": "real_native_rocm",
+    "startup_s": 34.61172344000079,
+    "backend_count_while_open": 1,
+    "tcp_port_closed_while_open": true,
+    "tcp_port_closed_after_exit": true,
+    "socket_removed_after_exit": true,
+    "backend_absent_after_exit": true,
+    "unloaded_while_idle": true,
+    "wake_response_passed": true,
+    "wake_request_s": 9.38009072099885,
+    "host_vram_mib": {
+      "before": 2568.4453125,
+      "active": 7794.0078125,
+      "sleeping": 1897.44921875,
+      "after": 1704.25
+    }
+  },
+  "installed_state": {
+    "schema_version": 1,
+    "smoke_trial": "candidate-installed-smoke",
+    "nix_package": "pvf7rrnj3dhqaak9jj7rynkiknqsrvbs-pi-local-phase1",
+    "preliminary_cases_passed": 2,
+    "preliminary_cases_scheduled": 2,
+    "speculation": "draft-mtp",
+    "native_mtp_initialized": true,
+    "backend_absent_after_exit": true,
+    "socket_absent_after_exit": true,
+    "host_tcp_port_closed_after_exit": true,
+    "original_system_service": {
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "MainPID": "0"
+    }
+  },
+  "independent_verify_count": 42,
+  "previous_best": {
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "kind": "suite",
+        "pass_rate": 0.75,
+        "passed": 6,
+        "scheduled": 8,
+        "schema_version": 1,
+        "successes_per_1000_s": 26.10819243497207,
+        "task_set": "development",
+        "wall_s": 229.81292232100168
+      },
+      "config": {
+        "backend": "rocm",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "threads": 12
+      },
+      "task_time_median_s": 24.681802332001098,
+      "median_request_decode_tps": 13.96330722128391,
+      "failed_cases": [
+        {
+          "id": "read-repository",
+          "status": "failed",
+          "failure": "response"
+        },
+        {
+          "id": "tool-sequence",
+          "status": "failed",
+          "failure": "tool_sequence"
+        }
+      ]
+    },
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "kind": "suite",
+        "pass_rate": 0.5833333333333334,
+        "passed": 7,
+        "scheduled": 12,
+        "schema_version": 1,
+        "successes_per_1000_s": 25.03479480304043,
+        "task_set": "protocol",
+        "wall_s": 279.61083983599747
+      },
+      "config": {
+        "backend": "rocm",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "threads": 12
+      },
+      "task_time_median_s": 12.07935809599985,
+      "median_request_decode_tps": 13.612522155754899,
+      "failed_cases": [
+        {
+          "id": "write",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "edit",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "invalid-read-argument",
+          "status": "failed",
+          "failure": "timeout"
+        },
+        {
+          "id": "context-pressure",
+          "status": "failed",
+          "failure": "assistant_error"
+        },
+        {
+          "id": "multi-turn-recovery",
+          "status": "failed",
+          "failure": "tool_sequence"
+        }
+      ],
+      "tool_sequence_or_result_failures": [
+        {
+          "task_id": "write",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": false,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "edit",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "invalid-read-argument",
+          "failure": "timeout",
+          "checks": {
+            "agent_settled": false,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "response": false,
+            "timeout": false,
+            "tool_error": false,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "context-pressure",
+          "failure": "assistant_error",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": false,
+            "diff_invariants": true,
+            "response": false,
+            "tool_error": true,
+            "tool_sequence": true
+          }
+        },
+        {
+          "task_id": "multi-turn-recovery",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": false,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        }
+      ],
+      "context_pressure": {
+        "status": "failed",
+        "wall_s": 27.572955023999384,
+        "overflow": false,
+        "bounded_results": null
+      }
+    }
+  },
+  "on_demand_baseline": {
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 163.7152585449985,
+        "end_to_end_successes_per_1000_s": 48.86532917639521,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 8,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 7.819860518000496,
+        "successes_per_1000_s": 51.3164602755917,
+        "task_set": "development",
+        "wall_s": 155.895398026998
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12
+      },
+      "task_time_median_s": 17.975434037500236,
+      "median_request_decode_tps": 20.024549875323356,
+      "failed_cases": [],
+      "resource_observations": {
+        "samples": 83,
+        "host_vram_peak_mib": 7852.707,
+        "available_ram_min_mib": 16161.289,
+        "host_swap_in_mib": 1121.52734375,
+        "host_swap_out_mib": 974.35546875,
+        "shell_spawn_p95_ms": 4.92
+      }
+    },
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 161.5076598609994,
+        "end_to_end_successes_per_1000_s": 49.533254378678706,
+        "kind": "suite",
+        "pass_rate": 0.6666666666666666,
+        "passed": 8,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 8.825391704998765,
+        "successes_per_1000_s": 52.396392171919594,
+        "task_set": "protocol",
+        "wall_s": 152.68226815600065
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12
+      },
+      "task_time_median_s": 9.98637492999842,
+      "median_request_decode_tps": 14.852070020666453,
+      "failed_cases": [
+        {
+          "id": "no-op",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "write",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "edit",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "multi-turn-recovery",
+          "status": "failed",
+          "failure": "tool_sequence"
+        }
+      ],
+      "tool_sequence_or_result_failures": [
+        {
+          "task_id": "no-op",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "response": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "write",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": false,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "edit",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "multi-turn-recovery",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        }
+      ],
+      "context_pressure": {
+        "status": "passed",
+        "wall_s": 6.505466710998007,
+        "overflow": false,
+        "bounded_results": 1
+      },
+      "resource_observations": {
+        "samples": 82,
+        "host_vram_peak_mib": 7868.23,
+        "available_ram_min_mib": 15258.785,
+        "host_swap_in_mib": 1589.296875,
+        "host_swap_out_mib": 577.08203125,
+        "shell_spawn_p95_ms": 4.866
+      }
+    }
+  },
+  "targeted_receipt_probe": {
+    "suite": {
+      "attempted": 6,
+      "end_to_end_s": 59.821669755001494,
+      "end_to_end_successes_per_1000_s": 66.8654020588513,
+      "kind": "suite",
+      "pass_rate": 0.6666666666666666,
+      "passed": 4,
+      "scheduled": 6,
+      "schema_version": 1,
+      "startup_s": 15.644367758999579,
+      "successes_per_1000_s": 90.54423469233144,
+      "task_set": "protocol",
+      "wall_s": 44.177301996001916
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 2048,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "none",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "task_time_median_s": 7.078263537001476,
+    "median_request_decode_tps": 16.265011249966115,
+    "failed_cases": [
+      {
+        "id": "write",
+        "status": "failed",
+        "failure": "tool_sequence"
+      },
+      {
+        "id": "edit",
+        "status": "failed",
+        "failure": "tool_sequence"
+      }
+    ],
+    "tool_sequence_or_result_failures": [
+      {
+        "task_id": "write",
+        "failure": "tool_sequence",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "tool_error": true,
+          "tool_sequence": false
+        }
+      },
+      {
+        "task_id": "edit",
+        "failure": "tool_sequence",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "tool_error": true,
+          "tool_sequence": false
+        }
+      }
+    ],
+    "context_pressure": null
+  },
+  "performance_screen": {
+    "reference": {
+      "suite": {
+        "attempted": 2,
+        "end_to_end_s": 57.68264412999997,
+        "end_to_end_successes_per_1000_s": 34.672474366684355,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 2,
+        "scheduled": 2,
+        "schema_version": 1,
+        "startup_s": 8.42663593800171,
+        "successes_per_1000_s": 40.60418359937061,
+        "task_set": "development",
+        "wall_s": 49.25600819199826
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 24.627178880498832,
+      "median_request_decode_tps": 15.635365229495575,
+      "failed_cases": []
+    },
+    "ngram": {
+      "suite": {
+        "attempted": 2,
+        "end_to_end_s": 68.12922924700251,
+        "end_to_end_successes_per_1000_s": 29.355975725910536,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 2,
+        "scheduled": 2,
+        "schema_version": 1,
+        "startup_s": 8.022995113999059,
+        "successes_per_1000_s": 33.27441868300029,
+        "task_set": "development",
+        "wall_s": 60.106234133003454
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "ngram-simple",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 30.05220746250052,
+      "median_request_decode_tps": 14.12881025826881,
+      "failed_cases": [],
+      "draft": {
+        "accepted": 39,
+        "generated": 402,
+        "acceptance_rate": 0.09701492537313433
+      }
+    },
+    "mtp": {
+      "suite": {
+        "attempted": 2,
+        "end_to_end_s": 47.00954511100281,
+        "end_to_end_successes_per_1000_s": 42.54455122417023,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 2,
+        "scheduled": 2,
+        "schema_version": 1,
+        "startup_s": 8.223586543001147,
+        "successes_per_1000_s": 51.56505276241892,
+        "task_set": "development",
+        "wall_s": 38.78595856800166
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 19.392183619000207,
+      "median_request_decode_tps": 25.1666025129733,
+      "failed_cases": [],
+      "draft": {
+        "accepted": 393,
+        "generated": 456,
+        "acceptance_rate": 0.8618421052631579
+      }
+    },
+    "skip-warmup": {
+      "suite": {
+        "attempted": 2,
+        "end_to_end_s": 53.713690100998065,
+        "end_to_end_successes_per_1000_s": 37.23445542913533,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 2,
+        "scheduled": 2,
+        "schema_version": 1,
+        "startup_s": 7.821530008997797,
+        "successes_per_1000_s": 43.580428465136286,
+        "task_set": "development",
+        "wall_s": 45.89216009200027
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": false
+      },
+      "task_time_median_s": 22.945261994000248,
+      "median_request_decode_tps": 16.024707035977112,
+      "failed_cases": []
+    }
+  },
+  "earlier_prompt_mtp": {
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 141.33660387700002,
+        "end_to_end_successes_per_1000_s": 56.60246376771655,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 8,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 8.423160914000619,
+        "successes_per_1000_s": 60.189547585694925,
+        "task_set": "development",
+        "wall_s": 132.9134429629994
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 15.172147957999186,
+      "median_request_decode_tps": 23.71016798063887,
+      "failed_cases": [],
+      "draft": {
+        "accepted": 1430,
+        "generated": 1623,
+        "acceptance_rate": 0.8810844115834874
+      },
+      "resource_observations": {
+        "samples": 72,
+        "host_vram_peak_mib": 7883.395,
+        "available_ram_min_mib": 16257.383,
+        "host_swap_in_mib": 333.4296875,
+        "host_swap_out_mib": 646.1328125,
+        "shell_spawn_p95_ms": 7.091
+      }
+    },
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 118.34149326500119,
+        "end_to_end_successes_per_1000_s": 76.05109376004214,
+        "kind": "suite",
+        "pass_rate": 0.75,
+        "passed": 9,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 9.626338034999208,
+        "successes_per_1000_s": 82.78514601721584,
+        "task_set": "protocol",
+        "wall_s": 108.71515523000198
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 6.938796893999097,
+      "median_request_decode_tps": 23.971426060136316,
+      "failed_cases": [
+        {
+          "id": "write",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "edit",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "follow-up",
+          "status": "failed",
+          "failure": "response"
+        }
+      ],
+      "tool_sequence_or_result_failures": [
+        {
+          "task_id": "write",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": false,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "edit",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "follow-up",
+          "failure": "response",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "response": false,
+            "tool_error": true,
+            "tool_sequence": true
+          }
+        }
+      ],
+      "context_pressure": {
+        "status": "passed",
+        "wall_s": 5.737199908002367,
+        "overflow": false,
+        "bounded_results": 1
+      },
+      "draft": {
+        "accepted": 554,
+        "generated": 618,
+        "acceptance_rate": 0.8964401294498382
+      },
+      "resource_observations": {
+        "samples": 62,
+        "host_vram_peak_mib": 7923.383,
+        "available_ram_min_mib": 15138.91,
+        "host_swap_in_mib": 1622.76171875,
+        "host_swap_out_mib": 864.60546875,
+        "shell_spawn_p95_ms": 4.653
+      }
+    }
+  },
+  "installed_frozen_suites": {
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 171.00180959200225,
+        "end_to_end_successes_per_1000_s": 46.78313065275398,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 8,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 14.241101776002324,
+        "successes_per_1000_s": 51.03319646521444,
+        "task_set": "development",
+        "wall_s": 156.76070781599992
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 20.99811877400134,
+      "median_request_decode_tps": 26.7117115161868,
+      "failed_cases": [],
+      "draft": {
+        "accepted": 1589,
+        "generated": 1857,
+        "acceptance_rate": 0.8556812062466344
+      }
+    },
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 105.60722763100057,
+        "end_to_end_successes_per_1000_s": 104.15953762591714,
+        "kind": "suite",
+        "pass_rate": 0.9166666666666666,
+        "passed": 11,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 8.424742331000743,
+        "successes_per_1000_s": 113.1891200975493,
+        "task_set": "protocol",
+        "wall_s": 97.18248529999983
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 6.310943426000449,
+      "median_request_decode_tps": 23.895707661824122,
+      "failed_cases": [
+        {
+          "id": "edit",
+          "status": "failed",
+          "failure": "tool_sequence"
+        }
+      ],
+      "tool_sequence_or_result_failures": [
+        {
+          "task_id": "edit",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        }
+      ],
+      "context_pressure": {
+        "status": "passed",
+        "wall_s": 5.661802615999477,
+        "overflow": false,
+        "bounded_results": 1
+      },
+      "draft": {
+        "accepted": 507,
+        "generated": 573,
+        "acceptance_rate": 0.8848167539267016
+      }
+    }
+  },
+  "receipt_without_speculation": {
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 301.9762074319988,
+        "end_to_end_successes_per_1000_s": 23.180634194752948,
+        "kind": "suite",
+        "pass_rate": 0.875,
+        "passed": 7,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 10.83280995899986,
+        "successes_per_1000_s": 24.04313496633284,
+        "task_set": "development",
+        "wall_s": 291.1433974729989
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 23.75332536899805,
+      "median_request_decode_tps": 15.962351989359002,
+      "failed_cases": [
+        {
+          "id": "read-repository",
+          "status": "failed",
+          "failure": "timeout"
+        }
+      ],
+      "resource_observations": {
+        "samples": 153,
+        "host_vram_peak_mib": 7645.172,
+        "available_ram_min_mib": 14743.984,
+        "host_swap_in_mib": 2917.08203125,
+        "host_swap_out_mib": 2435.26953125,
+        "shell_spawn_p95_ms": 5.468
+      }
+    },
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 121.73607649000041,
+        "end_to_end_successes_per_1000_s": 73.93042604539069,
+        "kind": "suite",
+        "pass_rate": 0.75,
+        "passed": 9,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 26.67222206199949,
+        "successes_per_1000_s": 94.67320733156663,
+        "task_set": "protocol",
+        "wall_s": 95.06385442800092
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "none",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "task_time_median_s": 7.28080881599999,
+      "median_request_decode_tps": 15.766370564599566,
+      "failed_cases": [
+        {
+          "id": "write",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "edit",
+          "status": "failed",
+          "failure": "tool_sequence"
+        },
+        {
+          "id": "follow-up",
+          "status": "failed",
+          "failure": "response"
+        }
+      ],
+      "tool_sequence_or_result_failures": [
+        {
+          "task_id": "write",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "edit",
+          "failure": "tool_sequence",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "tool_error": true,
+            "tool_sequence": false
+          }
+        },
+        {
+          "task_id": "follow-up",
+          "failure": "response",
+          "checks": {
+            "agent_settled": true,
+            "assistant_error": true,
+            "diff_invariants": true,
+            "response": false,
+            "tool_error": true,
+            "tool_sequence": true
+          }
+        }
+      ],
+      "context_pressure": {
+        "status": "passed",
+        "wall_s": 5.663821371999802,
+        "overflow": false,
+        "bounded_results": 1
+      },
+      "resource_observations": {
+        "samples": 62,
+        "host_vram_peak_mib": 7583.645,
+        "available_ram_min_mib": 15631.395,
+        "host_swap_in_mib": 1700.875,
+        "host_swap_out_mib": 1703.04296875,
+        "shell_spawn_p95_ms": 4.834
+      }
+    }
+  },
+  "mtp_with_larger_gpu_reserve": {
+    "suite": {
+      "attempted": 2,
+      "end_to_end_s": 52.5140215179963,
+      "end_to_end_successes_per_1000_s": 38.085066467716814,
+      "kind": "suite",
+      "pass_rate": 1.0,
+      "passed": 2,
+      "scheduled": 2,
+      "schema_version": 1,
+      "startup_s": 10.630543800998566,
+      "successes_per_1000_s": 47.75152659274835,
+      "task_set": "development",
+      "wall_s": 41.88347771699773
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 3072,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "draft-mtp",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "task_time_median_s": 20.94079916750161,
+    "median_request_decode_tps": 23.440553145206596,
+    "failed_cases": [],
+    "draft": {
+      "accepted": 372,
+      "generated": 429,
+      "acceptance_rate": 0.8671328671328671
+    },
+    "resource_observations": {
+      "samples": 28,
+      "host_vram_peak_mib": 6706.676,
+      "available_ram_min_mib": 16278.172,
+      "host_swap_in_mib": 718.56640625,
+      "host_swap_out_mib": 1351.0,
+      "shell_spawn_p95_ms": 7.271
+    }
+  },
+  "frozen_fixture_checks_verified": true,
+  "heldout": "not-run",
+  "native_lifecycle_final": {
+    "schema_version": 1,
+    "source": "real_native_rocm",
+    "startup_s": 9.021315357000276,
+    "backend_count_while_open": 1,
+    "tcp_port_closed_while_open": true,
+    "tcp_port_closed_after_exit": true,
+    "socket_removed_after_exit": true,
+    "backend_absent_after_exit": true,
+    "unloaded_while_idle": true,
+    "wake_response_passed": true,
+    "wake_request_s": 5.837334570998792,
+    "host_vram_mib": {
+      "before": 1292.40234375,
+      "active": 7490.8359375,
+      "sleeping": 1515.30078125,
+      "after": 1310.63671875
+    }
+  },
+  "installed_smoke": {
+    "suite": {
+      "attempted": 2,
+      "end_to_end_s": 18.87785748400347,
+      "end_to_end_successes_per_1000_s": 105.94422601689519,
+      "kind": "suite",
+      "pass_rate": 1.0,
+      "passed": 2,
+      "scheduled": 2,
+      "schema_version": 1,
+      "startup_s": 9.225771575998806,
+      "successes_per_1000_s": 207.2090964649787,
+      "task_set": "protocol",
+      "wall_s": 9.652085908004665
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 2048,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "draft-mtp",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "task_time_median_s": 4.825536243497481,
+    "median_request_decode_tps": 19.509244943447577,
+    "failed_cases": [],
+    "tool_sequence_or_result_failures": [],
+    "context_pressure": null,
+    "draft": {
+      "accepted": 25,
+      "generated": 27,
+      "acceptance_rate": 0.9259259259259259
+    }
+  },
+  "candidate_installed_smoke": {
+    "suite": {
+      "attempted": 2,
+      "end_to_end_s": 21.722587358002784,
+      "end_to_end_successes_per_1000_s": 92.0700636180516,
+      "kind": "suite",
+      "pass_rate": 1.0,
+      "passed": 2,
+      "scheduled": 2,
+      "schema_version": 1,
+      "startup_s": 12.436585376999574,
+      "successes_per_1000_s": 215.37794242252903,
+      "task_set": "protocol",
+      "wall_s": 9.28600198100321
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 2048,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "draft-mtp",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "task_time_median_s": 4.642557237501023,
+    "median_request_decode_tps": 24.310789128215106,
+    "failed_cases": [],
+    "tool_sequence_or_result_failures": [],
+    "context_pressure": null,
+    "draft": {
+      "accepted": 24,
+      "generated": 30,
+      "acceptance_rate": 0.8
+    }
+  }
+}

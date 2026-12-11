@@ -15,4 +15,4 @@ The installed Unbound v1.2 IQ3_XXS and IQ4_NL PLE shards passed SHA-256 verifica
 
 The remaining ten protocol checks and all eight development trials have explicit not-run records. The two live checks showed sustained host swap-in and nearly full GPU VRAM. These readings apply to the sampled desktop session and are not a comparative result. Shell-start p95 and aggregate host counters are in [runtime-report.json](runtime-report.json). The [live results](live-preliminary.jsonl) retain per-request timings and tool outcomes. [BENCHMARKS.md](../../BENCHMARKS.md) defines the held-out evaluation.
 
-The checkout-free installation and completed follow-up suites are in [tuning/](tuning/README.md).
+The earlier checkout-free installation and follow-up suites are in [tuning/](tuning/README.md). The current launcher, which starts and stops inference with Pi, is covered in [on-demand/](on-demand/README.md).

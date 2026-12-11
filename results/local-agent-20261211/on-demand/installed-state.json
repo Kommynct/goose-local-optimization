@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "smoke_trial": "candidate-installed-smoke",
+  "nix_package": "pvf7rrnj3dhqaak9jj7rynkiknqsrvbs-pi-local-phase1",
+  "preliminary_cases_passed": 2,
+  "preliminary_cases_scheduled": 2,
+  "speculation": "draft-mtp",
+  "native_mtp_initialized": true,
+  "backend_absent_after_exit": true,
+  "socket_absent_after_exit": true,
+  "host_tcp_port_closed_after_exit": true,
+  "original_system_service": {
+    "LoadState": "not-found",
+    "ActiveState": "inactive",
+    "MainPID": "0"
+  }
+}

@@ -70,7 +70,14 @@ export default function contextBudget(pi) {
     }),
     async execute(id, { path, content, finalNewline }, signal, onUpdate, ctx) {
       if (finalNewline && !content.endsWith("\n")) content += "\n";
-      return write.execute(id, { path, content }, signal, onUpdate, ctx);
+      const result = await write.execute(id, { path, content }, signal, onUpdate, ctx);
+      const newline = content.endsWith("\n") ? "present" : "absent";
+      return {
+        ...result,
+        content: result.content.map((part) => part.type === "text" ? {
+          ...part, text: part.text + ` (${Buffer.byteLength(content)} bytes, final newline ${newline})`,
+        } : part),
+      };
     },
   });
 

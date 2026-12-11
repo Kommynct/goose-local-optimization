@@ -382,7 +382,8 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
                        and tool_results[1].startswith(f"Line {continuation[1]} "))
             delta, finish = {"content": "bounded-ok" if bounded else "wrong"}, "stop"
         elif write_probe and tool_results:
-            delta, finish = {"content": "wrote"}, "stop"
+            receipt = "8 bytes, final newline present" in str(tool_results[0])
+            delta, finish = {"content": "wrote" if receipt else "wrong"}, "stop"
         elif not paged and tool_results and (not (malformed or offset_probe) or len(tool_results) == 2):
             content = "stub-token" if any("stub-token" in str(item) for item in tool_results) else "wrong"
             delta, finish = {"content": content}, "stop"

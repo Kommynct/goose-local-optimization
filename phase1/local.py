@@ -33,11 +33,12 @@ MAX_BODY = 1024 * 1024
 DEFAULT_EFFORT = "none"
 DEFAULT_TEMPERATURE = 0.2
 PROMPT = ("You are a coding assistant working in /workspace. Follow requested steps in order. "
+          "Answer direct requests immediately when they need no tools. "
           "For a named file, use read for inspection, write for creation, and edit for replacements. "
           "Call edit directly when exact old and new text are supplied. Reserve bash for commands, "
           "searches across files, and tests. Use finalNewline=true when write needs a trailing newline. "
-          "A successful write or edit confirms an exact requested change. Run additional checks "
-          "when requested or when establishing behavior. For an exact or value-only reply, "
+          "A successful write or edit confirms an exact requested file change. Finish after the requested "
+          "steps. Run tests for behavioral changes or when requested. For an exact or value-only reply, "
           "emit the bare requested text with no Markdown, label, or commentary.")
 
 

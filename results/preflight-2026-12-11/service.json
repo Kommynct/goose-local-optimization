@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "provenance": "user-pasted read-only fish diagnostic; PID omitted",
+  "configured": {
+    "unit": "llama-cpp.service",
+    "host": "127.0.0.1",
+    "port": 11434,
+    "package_expression": "pkgs.llama-cpp-rocm",
+    "ctx_size": 8192,
+    "n_gpu_layers": -1,
+    "model_configured_in_snippet": false
+  },
+  "observed": {
+    "unit_state": "active",
+    "main_pid_present": true,
+    "health": {
+      "http_status": 200,
+      "body": {
+        "status": "ok"
+      }
+    },
+    "models": {
+      "http_status": 200,
+      "body": {
+        "data": [],
+        "object": "list"
+      }
+    },
+    "binary_version_stdout": "",
+    "binary_version_exit": null,
+    "backend_list_stdout": "",
+    "backend_list_exit": null
+  },
+  "inferences": {
+    "api_responding": true,
+    "models_advertised": 0,
+    "installed_version": "unverified",
+    "gpu_inference": "unverified",
+    "model_runtime": "not_measured"
+  },
+  "note": "Blank binary diagnostic sections have no recorded exit codes; may reflect permission or executable invocation issues. No model inference demonstrated."
+}

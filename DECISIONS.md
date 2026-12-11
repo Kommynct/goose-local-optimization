@@ -23,6 +23,8 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 | D17 | **New first runtime target** | Reuse user-configured NixOS `llama-cpp.service` on 127.0.0.1:11434; check status, installed executable/version/backend and model list with no modifications. | User reports `pkgs.llama-cpp-rocm`, 8K context; module at nixpkgs f13cc22 verified. |
 | D18 | **Layer semantics** | `n-gpu-layers=-1` is auto, not all. Do not change before measuring placement. | Verified `common/arg.cpp` upstream. |
 
+| D19 | **API confirmed, model absent from list** | Reuse healthy existing service; determine actual executable version and ROCm devices before loading any model or trying another build. | User runtime: systemd active, /health HTTP 200, /v1/models HTTP 200 with `data:[]`; prior /proc executable calls blank without exit codes. |
+
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.
 - Counting extra-high swap usage alone as proof of active thrash.

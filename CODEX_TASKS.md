@@ -6,20 +6,20 @@
 
 User ran one combined read-only command; no Codex action needed. Mesa RADV 26.3.1 recognized RX 6650 XT, and ROCm HSA Runtime 1.18 recognized gfx1032 with KERNEL_DISPATCH; `rocminfo_exit=0`, accessible KFD/render node. Sanitized records: [Vulkan](results/preflight-2026-12-11/vulkan.json), [ROCm](results/preflight-2026-12-11/rocm.json). **Do not repeat hardware enumeration or CPU power tuning.** These are device-access results, not valid inference results.
 
-## Task 02 — existing ROCm service audit (FIRST, no downloads/builds/restarts)
+## Task 02 — active service API CONFIRMED; exact binary/backend pending
 
-**Known configuration:** NixOS `services.llama-cpp` enabled, `package=pkgs.llama-cpp-rocm`, localhost port 11434, context 8192, GPU layers -1 (auto), no uncommented model path in provided snippet. This is *configuration*, not proof of running inference.
+**Measured (user, 2026-12-11):** `llama-cpp.service` active; `/health` HTTP 200 with `status:ok`; `/v1/models` HTTP 200 with `data:[]`. Model currently **not advertised**, not necessarily absent from disk. ROCm HSA and RADV hardware checks passed separately. No actual model inference yet. Sanitized [service preflight](results/preflight-2026-12-11/service.json).
 
-**Objective:** identify systemd state, running `llama-server` version/device support, API health and model list. The NixOS systemd service uses DynamicUser and ProtectHome. Do not build another engine, modify service, download model, or repeat GPU enumeration.
+**Unresolved:** running service executable path/llama.cpp version, HIP backend enumeration; earlier `/proc/$pid/exe` invocations returned no visible text with no exit codes, so nothing is proven about the installed executable. NixOS systemd module defines ExecStart from `cfg.package` and allows reading it through `systemctl show -P ExecStart`. Inspect without restarts/build/downloads.
 
-**Single read-only fish command (one clipboard paste):**
+**Single read-only fish command; ONE clipboard output.** Runs a new *help-only* process using systemd's exact executable, captures failures and versions, does not load weights:
 ```fish
-begin; printf '== service ==\n'; systemctl is-active llama-cpp.service; set -l pid (systemctl show -P MainPID llama-cpp.service); printf 'service_pid=%s\n' "$pid"; if test -n "$pid"; and test "$pid" -gt 1; printf '== binary version ==\n'; /proc/$pid/exe --version; printf '== backend devices ==\n'; /proc/$pid/exe --list-devices; else; printf 'service process unavailable\n'; end; printf '== health ==\n'; curl -sS -m 5 -w '\nHTTP %{http_code}\n' http://127.0.0.1:11434/health; printf '== model list ==\n'; curl -sS -m 5 -w '\nHTTP %{http_code}\n' http://127.0.0.1:11434/v1/models; end 2>&1 | tail -n 120 | wl-copy
+begin; printf '== active service binary ==\n'; set -l line (systemctl show -P ExecStart llama-cpp.service); set -l exe (string match -r 'path=[^ ;]+' -- "$line" | string replace -r '^path=' ''); if test -n "$exe"; and test -x "$exe"; printf 'executable=%s\n' "$exe"; printf '== installed version ==\n'; "$exe" --version; printf 'version_exit=%s\n' $status; printf '== built-in device list ==\n'; "$exe" --list-devices; printf 'devices_exit=%s\n' $status; else; printf 'service executable unresolved or inaccessible\n'; printf 'systemd_execstart=%s\n' "$line"; end; end 2>&1 | tail -n 120 | wl-copy
 ```
 
-**Interpretation:** `/proc/<pid>/exe` may be inaccessible from the interactive user even if service works; report as permission limitation, not a failed HIP backend. The API port could belong to a different process, so correlate with systemd state. Avoid uploading raw local model paths/identifiers to a public GitHub repo. `--version` and `--list-devices` run the binary as a separate short-lived process without loading model weights.
+**Acceptance:** executable resolves to an installed Nix-store path; version and `--list-devices` outputs and statuses captured, or clear failure reason. Never publish raw `systemd_execstart` unreviewed if it ever contains private model paths/tokens; sanitize public result. No further /health or /v1/models requery needed unless service state changes.
 
-**Acceptance:** service state and PID, binary version/backend enumeration where readable, health/model-list HTTP statuses and content, errors. ChatGPT reviews one output and determines if installed ROCm package already satisfies requirements; no unsupported speed claims.
+**Next decision:** if actual installed llama.cpp release supports Qwen4Exp+PLE, select one memory-feasible model quant+PLE and plan service-accessible staging. If too old, use pinned optional build or minimally update package; do not change persistent NixOS configuration without authorization.
 
 ## Task 02b — optional pinned llama.cpp CPU/Vulkan build (DEFERRED)
 

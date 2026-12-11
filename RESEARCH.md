@@ -71,6 +71,10 @@ Source: [GGUF model card](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-
 | 8 | EAGLE-3/DFlash, native Titans/MIRAS, H2O/SnapKV/Quest custom ports | interesting research | extra compatible weights, online training, sparse/recurrent incompatibility; **defer** |
 
 
+## Existing server API verified, binary identity pending (2026-12-11)
+
+**USER RUN:** `systemctl is-active llama-cpp.service` => `active`; `GET /health` HTTP 200 `{"status":"ok"}`; `GET /v1/models` HTTP 200 `{"data":[],"object":"list"}` on localhost:11434. **No model advertised**, but this does not establish no GGUF on disk or prove whether router mode is enabled. Unexecuted binary capabilities still unknown: previous invocations of `/proc/<pid>/exe --version` and `--list-devices` yielded *no visible output without captured statuses*. The **next** read-only check should parse the executable from `systemctl show -P ExecStart`, invoke that exact executable and capture exit codes. No redundant CPU/Vulkan/ROCm preflight, model downloads, repeated API checks or Nix builds. Sanitized [service result](results/preflight-2026-12-11/service.json).
+
 ## Existing NixOS ROCm service — first runtime target (2026-12-11)
 
 **User configuration, not verified operation:** `services.llama-cpp` enabled with `package=pkgs.llama-cpp-rocm`, `settings.host=127.0.0.1`, `settings.port=11434`, `settings.ctx-size=8192`, `settings.n-gpu-layers=-1`; model commented out. Earlier GitHub-flake attempt failed when Nix tried to write a missing lock file to a read-only source; it **never reached compilation**. Use existing server first.

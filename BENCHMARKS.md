@@ -20,6 +20,14 @@ Agent: task outcome (tests, hidden checks, code quality invariant), wall time in
 
 Use **median + p95**, variability and full raw samples. Warm and cold runs separately. Run at least 3 repeats for small inference sweeps; for harness comparisons use matched fixture identities and interleaved order. Stop pathological swap/latency early. Include total energy only if reliable meter available.
 
+## Additional preflight and configuration correctness gates
+
+- **Hardware provenance:** RADV RX 6650 XT visibility confirmed by user; no inference speed measured. Log the actual llama.cpp `--list-devices` output and selected `--device` identifier, refuse llvmpipe as GPU.
+- **Runtime memory:** llama.cpp advertises `--cache-ram` ceiling of 8192 MiB by default. Explicitly cap or disable it in the initial low-memory configuration; measure prompt cache reuse and resident memory when raising it. Do not interpret configured capacity as allocated RSS.
+- **Pi context mismatch:** at 8K or 16K context, do not use the upstream compaction reserve=16K and keepRecent=20K defaults. Tune per-model conservative values and count actual compaction calls. Compare both fixed and disabled settings with reproducible workloads.
+- **ROCm:** empty clipboard is inconclusive. Require command exit, KFD device access and successful model kernel run before promoting HIP. AMD's support matrix must be interpreted for **Linux**, not Windows.
+- **Data hygiene:** user-provided device identity and nonunique driver versions may be committed. Do not commit device UUIDs, usernames, group membership, host paths, kernel logs or full process lists.
+
 ## Controlled experiment order
 0. Backend recognition and build capability; no model download.
 1. Single selected baseline quant cold-load, CPU, then Vulkan with conservative VRAM reserve, same 8K context; proof of coherent generation and JSON tool call.

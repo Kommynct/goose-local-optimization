@@ -2,7 +2,7 @@
 
 **Goal:** maximize *correctly completed coding tasks per wall-clock hour* on a Ryzen 9 3900XT, Navi 23 / gfx1032 (8 GiB VRAM), and ~23 GiB usable RAM, while preserving desktop responsiveness. All application, inference and model components must have acceptable free/open-source licenses and run locally.
 
-**Status: research + benchmark design (2026-12-11). No local build or performance result yet.**
+**Status (2026-12-11):** research + benchmark design. User-verified RADV Vulkan enumeration on RX 6650 XT. HIP status, llama.cpp kernel support, loaded model, and real inference/agent throughput remain unmeasured. See [sanitized preflight record](results/preflight-2026-12-11/vulkan.json).
 
 Goose is **not a requirement**. Current provisional harness is [Pi](https://github.com/earendil-works/pi), with [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) as a low-tool-overhead challenger. [OpenCode](https://github.com/anomalyco/opencode) and [Goose](https://github.com/aaif-goose/goose) remain eligible. **Do not claim any is fastest until identical local coding-task benchmarks agree.**
 
@@ -17,6 +17,6 @@ Documents:
 - [DECISIONS.md](DECISIONS.md): accepted, rejected, and deferred choices.
 - [CODEX_TASKS.md](CODEX_TASKS.md): narrowly scoped work reserved for the local machine.
 
-**Next:** read-only graphics backend capability check; reproducible CPU and Vulkan llama.cpp builds with no model download; then memory-fit validation and a paired harness comparison. Add local results under `results/` only after real measurements. Add `nix/` only when building actual Nix definitions.
+**Next:** one combined read-only HIP/device-access check (Vulkan already passed), reproducible pinned CPU and Vulkan llama.cpp builds with no model download, then a conservative memory-fit and tool-call test. Select Pi compaction settings for an 8K or 16K context **before** harness evaluation. Add actual results under `results/`; add `nix/` only when building usable Nix definitions.
 
 Research is a snapshot, not a promise of performance. Source versions, assumptions and open issues are recorded in RESEARCH.md.

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "provenance": "user-pasted output from vulkaninfo --summary, sanitized",
+  "hardware": {
+    "gpu": "AMD Radeon RX 6650 XT (RADV NAVI23)",
+    "gpu_vendor_id": "0x1002",
+    "gpu_device_id": "0x73ef",
+    "driver_name": "radv",
+    "driver_info": "Mesa 26.3.1",
+    "vulkan_api_version": "1.4.363",
+    "device_type": "discrete_gpu"
+  },
+  "software_fallback": {
+    "name": "llvmpipe",
+    "driver": "Mesa 26.3.1",
+    "type": "cpu",
+    "exclude_from_gpu_benchmark": true
+  },
+  "warnings": [
+    "ICD did not export vkGetPhysicalDeviceDisplayPropertiesKHR",
+    "ICD did not export vkGetPhysicalDeviceDisplayPlanePropertiesKHR"
+  ],
+  "results": {
+    "vulkan_device_enumeration": "yes",
+    "vulkan_compute_kernel": "untested",
+    "llama_cpp_gpu_selection": "untested",
+    "hip_runtime": "unknown",
+    "rocminfo_exit_status": null,
+    "rocminfo_note": "User reported no text copied from previous command; exit code not captured",
+    "performance": "not_measured"
+  }
+}

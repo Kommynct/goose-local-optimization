@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "llamaCpp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796950302,
+        "narHash": "sha256-6mEgXdBaN4uGF/Ko2Zi1TMIlUYav3y6HRaO2wwSC3K0=",
+        "owner": "ggml-org",
+        "repo": "llama.cpp",
+        "rev": "d3178706c44cca43ac5f4c37b60715f9aa254938",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ggml-org",
+        "repo": "llama.cpp",
+        "rev": "d3178706c44cca43ac5f4c37b60715f9aa254938",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "llamaCpp": "llamaCpp",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

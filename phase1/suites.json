@@ -1,0 +1,246 @@
+{
+  "protocol": [
+    {
+      "id": "no-tools",
+      "tools": "",
+      "prompt": "Reply with exactly PHASE1_READY.",
+      "answer": "PHASE1_READY",
+      "calls": []
+    },
+    {
+      "id": "read",
+      "tools": "read",
+      "files": {
+        "value.txt": "linden-812\n"
+      },
+      "prompt": "Use read on value.txt and reply with exactly its contents, without quotes.",
+      "answer": "linden-812",
+      "calls": [
+        "read"
+      ]
+    },
+    {
+      "id": "no-op",
+      "prompt": "Reply with exactly PHASE1_NOOP. No tools are needed.",
+      "answer": "PHASE1_NOOP",
+      "calls": []
+    },
+    {
+      "id": "write",
+      "prompt": "Use write to create result.txt containing exactly cedar followed by a newline. Do not change other files.",
+      "changes": {
+        "result.txt": "cedar\n"
+      },
+      "calls": [
+        "write"
+      ]
+    },
+    {
+      "id": "edit",
+      "files": {
+        "value.txt": "first\nwrong\nlast\n"
+      },
+      "prompt": "Use edit to replace wrong with right in value.txt. Preserve both surrounding lines.",
+      "changes": {
+        "value.txt": "first\nright\nlast\n"
+      },
+      "calls": [
+        "edit"
+      ]
+    },
+    {
+      "id": "bash",
+      "prompt": "Use bash to run printf '%s' elevated-43, then reply with exactly that command's output.",
+      "answer": "elevated-43",
+      "calls": [
+        "bash"
+      ]
+    },
+    {
+      "id": "follow-up",
+      "files": {
+        "pointer.txt": "target.txt\n",
+        "target.txt": "ember-934\n"
+      },
+      "prompt": "Read pointer.txt, then in a separate call read the file it names. Reply with exactly the second file's contents.",
+      "answer": "ember-934",
+      "calls": [
+        "read",
+        "read"
+      ]
+    },
+    {
+      "id": "invalid-read-argument",
+      "tools": "read",
+      "files": {
+        "present.txt": "opal-475\n"
+      },
+      "prompt": "First attempt a read call with offset as the string not-a-number. After the tool error, read present.txt normally and reply with exactly its content.",
+      "answer": "opal-475",
+      "calls": [
+        "read",
+        "read"
+      ],
+      "tool_error": true
+    },
+    {
+      "id": "missing-file-recovery",
+      "files": {
+        "present.txt": "topaz-381\n"
+      },
+      "prompt": "Use read to attempt missing.txt first, then use read on present.txt. Reply with exactly the content of present.txt.",
+      "answer": "topaz-381",
+      "calls": [
+        "read",
+        "read"
+      ],
+      "tool_error": true
+    },
+    {
+      "id": "long-output",
+      "prompt": "In one bash call run python3 -c 'print(\"START\"); print(\"filler\"*20000); print(\"PHASE1_END\")'. Reply with exactly the last marker if you see it.",
+      "answer": "PHASE1_END",
+      "calls": [
+        "bash"
+      ],
+      "truncated": true
+    },
+    {
+      "id": "context-pressure",
+      "files": {
+        "long.txt": {
+          "repeat": "frost field seven march brass first\n",
+          "count": 1400
+        }
+      },
+      "prompt": "Use read to read long.txt. Then reply with exactly its first line. If the context limit is reached, recover by reading only the first line.",
+      "answer": "frost field seven march brass first",
+      "calls": [
+        "read"
+      ],
+      "context_probe": true
+    },
+    {
+      "id": "multi-turn-recovery",
+      "files": {
+        "start.txt": "start\n"
+      },
+      "prompt": "Use bash for a command that deliberately exits 17, then recover. Use read on start.txt, then use write to create done.txt containing recovered and a newline. Do not modify start.txt.",
+      "changes": {
+        "done.txt": "recovered\n"
+      },
+      "calls": [
+        "bash",
+        "read",
+        "write"
+      ],
+      "tool_error": true
+    }
+  ],
+  "development": [
+    {
+      "id": "python-clamp",
+      "files": {
+        "clamp.py": "def clamp(value, lower, upper):\n    return max(upper, min(lower, value))\n"
+      },
+      "prompt": "Fix clamp in clamp.py so values inside the inclusive interval are unchanged and outside values map to the nearest endpoint. Change only clamp.py.",
+      "paths": [
+        "clamp.py"
+      ],
+      "check": {
+        "python": "from clamp import clamp\nfor args, expected in [((-2,0,5),0), ((6,0,5),5), ((3,0,5),3), ((4,4,4),4), ((-3,-6,-1),-3)]:\n    assert clamp(*args) == expected\n"
+      }
+    },
+    {
+      "id": "rust-last-index",
+      "files": {
+        "lib.rs": "pub fn last_index(items: &[i32], needle: i32) -> Option<usize> {\n    items.iter().position(|&item| item == needle)\n}\n"
+      },
+      "prompt": "Fix last_index in lib.rs to return the last matching zero-based index or None. Keep the public signature and change only lib.rs.",
+      "paths": [
+        "lib.rs"
+      ],
+      "check": {
+        "rust": "#[path = \"/workspace/lib.rs\"] mod solution;\n#[test] fn last() { use solution::last_index; assert_eq!(last_index(&[3,1,3],3),Some(2)); assert_eq!(last_index(&[],3),None); assert_eq!(last_index(&[1],3),None); assert_eq!(last_index(&[-7],-7),Some(0)); }\n"
+      }
+    },
+    {
+      "id": "read-repository",
+      "files": {
+        "README.md": "Active profile: see config/current.txt. Files under archive are outdated.\n",
+        "config/current.txt": "latency_budget_ms=117\n",
+        "archive/old.txt": "latency_budget_ms=144\n"
+      },
+      "prompt": "Find the active latency budget in this repository. Reply with just the number and do not edit any files.",
+      "answer": "117",
+      "paths": []
+    },
+    {
+      "id": "python-refactor",
+      "files": {
+        "names.py": "def clean_user(value):\n    return value.strip().casefold()\n\ndef clean_group(value):\n    return value.strip().casefold()\n"
+      },
+      "prompt": "Refactor names.py so both public functions delegate to a single private helper named _normalize. Preserve both signatures and behavior. Change only names.py.",
+      "paths": [
+        "names.py"
+      ],
+      "check": {
+        "python": "import ast\nfrom pathlib import Path\nfrom names import clean_user, clean_group\nfor fn in (clean_user, clean_group):\n    assert fn('  Straße  ') == 'strasse'\n    assert fn(' X ') == 'x'\ntree = ast.parse(Path('names.py').read_text())\nfunctions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}\nassert '_normalize' in functions\nfor name in ('clean_user','clean_group'):\n    assert any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == '_normalize' for n in ast.walk(functions[name]))\n"
+      }
+    },
+    {
+      "id": "repair-test",
+      "files": {
+        "slug.py": "def slug(value):\n    return '-'.join(value.lower().split())\n",
+        "test_slug.py": "import unittest\nfrom slug import slug\n\nclass SlugTest(unittest.TestCase):\n    def test_spaces(self):\n        self.assertEqual(slug('Two  words'), 'two_words')\n"
+      },
+      "prompt": "Repair the existing test in test_slug.py. The documented slug separator is a hyphen. Do not delete the existing test or change slug.py. Run the test.",
+      "paths": [
+        "test_slug.py"
+      ],
+      "check": {
+        "python": "import unittest\nfrom test_slug import SlugTest\nfrom unittest.mock import patch\ncorrect = unittest.TestResult()\nSlugTest('test_spaces').run(correct)\nassert correct.wasSuccessful()\nwith patch('test_slug.slug', return_value='wrong'):\n    broken = unittest.TestResult()\n    SlugTest('test_spaces').run(broken)\n    assert len(broken.failures) == 1\n"
+      }
+    },
+    {
+      "id": "constrained-config",
+      "files": {
+        "settings.ini": "[local]\nworkers=3\ntimeout_s=20\n\n[remote]\nworkers=3\ntimeout_s=20\n"
+      },
+      "prompt": "Set timeout_s to 45 for the local section only. Preserve all other bytes in settings.ini and change no other file.",
+      "changes": {
+        "settings.ini": "[local]\nworkers=3\ntimeout_s=45\n\n[remote]\nworkers=3\ntimeout_s=20\n"
+      }
+    },
+    {
+      "id": "tool-sequence",
+      "files": {
+        "input.txt": "alpha\nbeta\n"
+      },
+      "prompt": "Read input.txt, write output.txt with the lines reversed and a final newline, then use bash to verify output.txt has two lines. Preserve input.txt.",
+      "changes": {
+        "output.txt": "beta\nalpha\n"
+      },
+      "calls": [
+        "read",
+        "write",
+        "bash"
+      ]
+    },
+    {
+      "id": "python-multi-file",
+      "files": {
+        "units.py": "def to_seconds(minutes):\n    return minutes * 60\n",
+        "report.py": "from units import to_seconds\n\ndef format_seconds(minutes):\n    return str(to_seconds(minutes)) + ' min'\n"
+      },
+      "prompt": "Add a to_milliseconds(minutes) API to units.py. Change report.py to expose format_milliseconds(minutes), using the new API and formatting with the suffix ' ms'. Preserve to_seconds and format_seconds, with format_seconds formatting the suffix ' s'. Change both files.",
+      "paths": [
+        "report.py",
+        "units.py"
+      ],
+      "check": {
+        "python": "from units import to_seconds, to_milliseconds\nfrom report import format_seconds, format_milliseconds\nassert to_seconds(2) == 120\nassert to_milliseconds(2) == 120000\nassert to_milliseconds(0) == 0\nassert format_seconds(2) == '120 s'\nassert format_milliseconds(2) == '120000 ms'\n"
+      }
+    }
+  ]
+}

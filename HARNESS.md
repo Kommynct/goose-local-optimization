@@ -38,3 +38,20 @@ Pi [explicitly warns](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837
 ## Promotion criteria
 
 Same Qwen4 quant/version, server, context, sampling, task data and task time budget across Pi vs mini-SWE. Report separate task pass rate and completed tasks/wall time (including failed runs and retries); sandbox violations fail. Choose smallest effective harness. Only introduce parallel tools, extensions, MCP or retrieval memory when they beat baseline without losing correctness. No user desktop setup commands required until model ID is available.
+
+## Phase 1 on NixOS
+
+From this checkout, build with `nix build .#phase1`. The flake locks nixpkgs and uses its MIT Pi 1.8.0 package (upstream commit `867444aa64f64a5dd69efe74a620530fa5fd37ea`). This release supports the required provider, compaction, offline, tool and JSONL APIs. The package includes Python and Rust tooling for the development checks. Neither the CPU nor the Vulkan llama.cpp fallback is built by `.#phase1`.
+
+```sh
+nix run .#phase1 -- verify --output integration.jsonl
+nix run .#phase1 -- dry-run --output benchmark-dry-run.jsonl
+nix run .#phase1 -- models
+nix run .#phase1 -- smoke --output protocol.jsonl
+nix run .#phase1 -- benchmark --output development.jsonl
+nix run .#phase1 -- launch --repo /path/to/checkout
+```
+
+Use a fresh output filename each time. `verify` runs Pi against a deterministic local HTTP/SSE fixture and probes the kernel-enforced isolation. `dry-run` enumerates twelve protocol and eight synthetic MIT development fixtures and exercises the offline graders. `smoke` requires the live endpoint and gates the tool suite on text with tools disabled and a read-only tool call. `benchmark` runs fresh development trials with a time limit, independent checks and per-task JSONL. Use `--provenance file.json` to supply `engine`, `model`, `hardware` and server `config` fields described by BENCHMARKS.md. `--project` identifies the benchmark code revision when run outside its checkout. Use `--no-compaction` for the fixed-versus-disabled comparison and `--traces new-private-directory` to keep raw Pi events and diagnostics. Exit 1 means a check failed, 2 means launch or setup failed, and 3 means there was no selectable endpoint model. The held-out protocol stays in BENCHMARKS.md.
+
+The launcher archives the target repository's committed HEAD and prints the scratch checkout path on exit. Supply `--prompt` for a single print-mode run. Keep any edits you want from the scratch checkout and remove the scratch directory when done. Bubblewrap excludes the real home, desktop and credential sockets, system configuration, other repositories and the Nix daemon. It exposes the package's read-only runtime closure, a writable scratch checkout and private temporary files. Pi and its tools share the private network namespace. A per-run relay forwards only `GET /v1/models` and bounded text-only `POST /v1/chat/completions` to the same local server. There is no listening relay on the host network. The launcher supports one advertised ID automatically or an explicit `--model-id` selected from `/v1/models`. Global config, cached credentials and extension discovery are disabled for the run. The endpoint and protocol tests require a ready GGUF.

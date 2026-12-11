@@ -1,0 +1,42 @@
+{
+  lib,
+  runCommand,
+  makeWrapper,
+  closureInfo,
+  pi-coding-agent,
+  bubblewrap,
+  bash,
+  coreutils,
+  gitMinimal,
+  python3,
+  rustc,
+  stdenv,
+  socat,
+}:
+let
+  tools = [ bash coreutils gitMinimal python3 rustc stdenv.cc socat ];
+  closure = closureInfo { rootPaths = tools ++ [ pi-coding-agent ]; };
+in
+runCommand "pi-local-phase1"
+  {
+    nativeBuildInputs = [ makeWrapper ];
+    meta = {
+      description = "Isolated local Pi launcher and Phase 1 test runner";
+      mainProgram = "phase1";
+      license = lib.licenses.mit;
+    };
+  }
+  ''
+    mkdir -p "$out/bin" "$out/share"
+    cp -r ${../phase1} "$out/share/phase1"
+    makeWrapper ${python3}/bin/python3 "$out/bin/phase1" \
+      --add-flags "-I $out/share/phase1/local.py" \
+      --set PHASE1_CLOSURE ${closure}/store-paths \
+      --set PHASE1_PATH ${lib.makeBinPath tools} \
+      --set PHASE1_BWRAP ${bubblewrap}/bin/bwrap \
+      --set PHASE1_PI ${pi-coding-agent}/bin/pi \
+      --set PHASE1_PYTHON ${python3}/bin/python3 \
+      --set PHASE1_BASH ${bash}/bin/bash \
+      --set PHASE1_GIT ${gitMinimal}/bin/git \
+      --set PHASE1_SHELL_TOOLS ${lib.makeBinPath [ coreutils ]}
+  ''

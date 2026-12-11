@@ -1,5 +1,5 @@
 {
-  description = "Pinned FOSS llama.cpp CPU and Vulkan builds for local coding-agent experiments";
+  description = "Pinned Pi foundation and optional llama.cpp CPU and Vulkan builds";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/f13cc2263db2091fb4650f8029eb334455cbde33";
@@ -36,6 +36,7 @@
     in
     {
       packages.${system} = rec {
+        phase1 = pkgs.callPackage ./nix/phase1.nix { };
         llama-cpu = mkLlama false;
         llama-vulkan = mkLlama true;
         default = llama-vulkan;

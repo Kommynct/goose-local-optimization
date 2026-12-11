@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "phase": "T1",
+  "research_parent": "0f711fc",
+  "nixpkgs_revision": "f13cc2263db2091fb4650f8029eb334455cbde33",
+  "pi_revision": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+  "pi_version": "1.8.0",
+  "nix_version": "2.35.6",
+  "pi_license": "MIT",
+  "system": "x86_64-linux",
+  "fixture_sha256": "7df1836d44c068e1bfc2026c7aefa1cf910e7e40e7062a5fb50ea95f4a7b7a1a",
+  "commands": [
+    "nix build --print-out-paths --out-link ../phase1-result .#phase1",
+    "../phase1-result/bin/phase1 verify --output ../../outputs/integration.jsonl",
+    "../phase1-result/bin/phase1 dry-run --output ../../outputs/benchmark-dry-run.jsonl"
+  ],
+  "offline_integration": {
+    "passed": 22,
+    "failed": 0
+  },
+  "grade_self_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "inventory": {
+    "development": 8,
+    "protocol": 12,
+    "model_runs": 0,
+    "heldout": "unmodified"
+  },
+  "preflight_endpoint": {
+    "status": 200,
+    "model_ids": []
+  },
+  "sha256": {
+    "integration.jsonl": "4b4829f3916726eeff8217195e4dc47b1a27ccfecd56bcdacbf9965454666fb4",
+    "benchmark-dry-run.jsonl": "b30f7d2b0481b8e6d94a1f383e65260383a74f6c82bc67462dc0ca1dea3189f6",
+    "provenance.json": "211cc6bad3cb1906961626bc98fcb96b2eccbd8a785f423928b471b56a359bd9"
+  }
+}

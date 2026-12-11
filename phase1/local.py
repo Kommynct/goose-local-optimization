@@ -1,0 +1,364 @@
+"""Pinned Pi launcher. All agent code and grading run inside Bubblewrap."""
+import argparse
+import contextlib
+import http.client
+import http.server
+import json
+import os
+from pathlib import Path
+import socketserver
+import subprocess
+import sys
+import tarfile
+import tempfile
+import threading
+
+sys.path.insert(0, str(Path(__file__).parent))
+from trials import verify, smoke, benchmark, dry_run
+
+ROOT = Path(__file__).parent
+PORT = 11434
+PROVIDER = "local-llama"
+CONTEXT = 8192
+OUTPUT = 2048
+PI_REVISION = "867444aa64f64a5dd69efe74a620530fa5fd37ea"
+TOOLS = "read,bash,edit,write"
+MAX_BODY = 1024 * 1024
+PROMPT = ("You are a coding assistant working in /workspace. Inspect relevant files before editing. "
+          "Make only the requested changes, run targeted checks when available, and report the result.")
+
+
+class Unavailable(Exception):
+    """The local server has no selectable model."""
+
+
+def models(port=PORT):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        conn.request("GET", "/v1/models")
+        with conn.getresponse() as response:
+            if response.status != 200:
+                raise Unavailable(f"/v1/models returned HTTP {response.status}")
+            data = json.loads(response.read(MAX_BODY))
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        raise Unavailable("Cannot read the local /v1/models endpoint") from exc
+    finally:
+        conn.close()
+    if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+        raise Unavailable("Invalid /v1/models response")
+    return sorted({
+        item["id"] for item in data["data"]
+        if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"]
+    })
+
+
+def require_ready():
+    conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=5)
+    try:
+        conn.request("GET", "/health")
+        with conn.getresponse() as response:
+            if response.status != 200:
+                raise Unavailable(f"The local llama.cpp service is not ready (HTTP {response.status})")
+    except (OSError, http.client.HTTPException) as exc:
+        raise Unavailable("Cannot read local llama.cpp health") from exc
+    finally:
+        conn.close()
+
+
+def model_id(requested, port=PORT):
+    ids = models(port)
+    if not ids:
+        raise Unavailable("Load a GGUF into the local llama.cpp service first")
+    if requested is not None:
+        if requested not in ids:
+            raise Unavailable("The requested model ID is absent from /v1/models")
+        return requested
+    if len(ids) != 1:
+        raise Unavailable("Select one advertised model with --model-id")
+    return ids[0]
+
+
+def configure(directory, model, compact=True):
+    directory.mkdir(mode=0o700)
+    provider = {
+        "baseUrl": f"http://127.0.0.1:{PORT}/v1",
+        "api": "openai-completions",
+        "apiKey": "local-only",
+        "compat": {
+            "supportsStore": False, "supportsDeveloperRole": False,
+            "supportsReasoningEffort": False, "maxTokensField": "max_tokens",
+            "supportsUsageInStreaming": True,
+        },
+        "models": [{
+            "id": model, "input": ["text"], "reasoning": False,
+            "contextWindow": CONTEXT, "maxTokens": OUTPUT,
+            "cost": dict(input=0, output=0, cacheRead=0, cacheWrite=0),
+        }],
+    }
+    limits = {"reserveTokens": OUTPUT, "keepRecentTokens": 3072}
+    settings = {
+        "defaultProvider": PROVIDER, "defaultModel": model,
+        "defaultTools": TOOLS.split(","), "cacheWarming": "off",
+        "enabledModels": [f"{PROVIDER}/{model}"],
+        "compaction": {
+            "enabled": compact, **limits,
+            "modelOverrides": {f"{PROVIDER}/{model}": limits},
+        },
+        "retry": {"enabled": False},
+    }
+    (directory / "models.json").write_text(json.dumps({"providers": {PROVIDER: provider}}))
+    (directory / "settings.json").write_text(json.dumps(settings))
+
+
+class Relay(http.server.BaseHTTPRequestHandler):
+    """Allow only model listing and bounded, text-only chat to one fixed host port."""
+    def log_message(self, *args):
+        pass
+
+    def setup(self):
+        self.request.settimeout(15)
+        super().setup()
+
+    def do_GET(self):
+        if self.path != "/v1/models":
+            self.send_error(403)
+            return
+        self.forward()
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(403)
+            return
+        try:
+            lengths = self.headers.get_all("Content-Length", [])
+            if len(lengths) != 1 or self.headers.get_all("Transfer-Encoding"):
+                raise ValueError()
+            length = int(lengths[0])
+            if not 0 < length <= MAX_BODY:
+                raise ValueError()
+            request = json.loads(self.rfile.read(length))
+            messages = request["messages"]
+            if request["model"] != self.server.model or not isinstance(messages, list):
+                raise ValueError()
+            if any(not isinstance(msg, dict) or not text_message(msg) for msg in messages):
+                raise ValueError()
+            allowed = {
+                "model", "messages", "tools", "tool_choice", "stream", "stream_options",
+                "parallel_tool_calls", "temperature", "top_p", "stop", "seed",
+            }
+            payload = {key: value for key, value in request.items() if key in allowed}
+            limit = request.get("max_tokens", OUTPUT)
+            if type(limit) is not int or limit < 1:
+                raise ValueError()
+            payload["max_tokens"] = min(limit, OUTPUT)
+            body = json.dumps(payload, allow_nan=False).encode()
+        except (ValueError, KeyError, TypeError, OSError):
+            self.send_error(400)
+            return
+        self.forward(body)
+
+    def forward(self, body=None):
+        if not self.server.active.acquire(blocking=False):
+            self.send_error(429)
+            return
+        conn = http.client.HTTPConnection("127.0.0.1", self.server.upstream, timeout=180)
+        try:
+            headers = {"Content-Type": "application/json"} if body is not None else {}
+            conn.request(self.command, self.path, body, headers)
+            with conn.getresponse() as response:
+                self.send_response(response.status)
+                self.send_header("Content-Type", response.getheader("Content-Type", "application/json"))
+                self.end_headers()
+                while chunk := response.read1(65536):
+                    self.wfile.write(chunk)
+        except (OSError, http.client.HTTPException):
+            if not self.wfile.closed:
+                self.close_connection = True
+        finally:
+            conn.close()
+            self.server.active.release()
+
+
+def text_message(message):
+    if message.get("role") not in ("system", "user", "assistant", "tool"):
+        return False
+    if message.keys() - {"role", "content", "name", "tool_calls", "tool_call_id"}:
+        return False
+    content = message.get("content")
+    return content is None or isinstance(content, str) or (
+        isinstance(content, list) and all(
+            isinstance(part, dict) and set(part) == {"type", "text"}
+            and part["type"] == "text" and isinstance(part["text"], str)
+            for part in content
+        )
+    )
+
+
+class UnixRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
+
+    def __init__(self, *args):
+        self.connections = threading.BoundedSemaphore(8)
+        super().__init__(*args)
+
+    def process_request(self, request, address):
+        if not self.connections.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except BaseException:
+            self.connections.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.connections.release()
+
+    def get_request(self):
+        request, _ = super().get_request()
+        return request, ("sandbox", 0)
+
+
+@contextlib.contextmanager
+def relay(root, model, port):
+    socket = root / "relay"
+    with UnixRelay(str(socket), Relay) as server:
+        server.model = model
+        server.upstream = port
+        server.active = threading.BoundedSemaphore(1)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield socket
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def box(workspace, command, *, agent=None, broker=None, grade=None):
+    closure = Path(os.environ["PHASE1_CLOSURE"]).read_text().splitlines()
+    args = [os.environ["PHASE1_BWRAP"], "--unshare-all", "--unshare-user", "--disable-userns",
+            "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/home/agent",
+            "--size", str(256 * 1024 * 1024), "--tmpfs", "/tmp",
+            "--dir", "/nix/store", "--dir", "/etc", "--bind", str(workspace), "/workspace"]
+    for path in closure:
+        args += ["--ro-bind", path, path]
+    for name, value in {
+        "HOME": "/home/agent", "USER": "agent", "LANG": "C.UTF-8",
+        "PATH": os.environ["PHASE1_PATH"], "SHELL": "/bin/bash",
+        "TERM": os.environ.get("TERM", "dumb"), "XDG_CONFIG_HOME": "/home/agent/.config",
+        "XDG_CACHE_HOME": "/home/agent/.cache", "GIT_CONFIG_NOSYSTEM": "1",
+        "PI_CODING_AGENT_DIR": "/agent", "PI_OFFLINE": "1", "NO_COLOR": "1",
+    }.items():
+        args += ["--setenv", name, value]
+    shell = os.environ["PHASE1_BASH"]
+    args += ["--symlink", shell, "/bin/bash", "--symlink", shell, "/bin/sh",
+             "--symlink", os.environ["PHASE1_SHELL_TOOLS"] + "/env", "/usr/bin/env"]
+    if agent:
+        args += ["--tmpfs", "/agent"]
+        for config in ("settings.json", "models.json"):
+            args += ["--ro-bind", str(agent / config), "/agent/" + config]
+        if (workspace / ".git").is_dir():
+            args += ["--ro-bind", str(workspace / ".git"), "/workspace/.git"]
+    if grade:
+        args += ["--ro-bind", str(grade), "/grade"]
+    if broker:
+        args += ["--ro-bind", str(broker), "/relay"]
+        command = [shell, "-c", '''
+            socat TCP4-LISTEN:11434,bind=127.0.0.1,reuseaddr,fork,max-children=8 UNIX-CONNECT:/relay &
+            exec "$@"
+        ''', "phase1", *command]
+    return [*args, "--remount-ro", "/", "--chdir", "/workspace", "--", shell, "-ec", """
+        ulimit -c 0
+        ulimit -f 32768
+        ulimit -n 256
+        ulimit -t 300
+        exec "$@"
+    """, "phase1", *command]
+
+
+def pi_args(model, tools):
+    cli = [os.environ["PHASE1_PI"], "--offline", "--no-approve",
+           "--no-extensions", "--no-mcp", "--no-skills", "--no-prompt-templates",
+           "--no-themes", "--no-context-files", "--agent-dir", "/agent", "--no-session",
+           "--provider", PROVIDER, "--model", model, "--thinking", "off", "--system-prompt", PROMPT]
+    return cli + (["--tools", tools] if tools else ["--no-tools"])
+
+
+def launch(args):
+    selected = model_id(args.model_id)
+    require_ready()
+    source = Path(args.repo).resolve()
+    git = os.environ["PHASE1_GIT"]
+    # Git archive includes only tracked data and honors export-ignore.
+    with tempfile.TemporaryFile() as archive:
+        subprocess.run([git, "-C", source, "archive", "--format=tar", "HEAD"],
+                       stdout=archive, check=True)
+        archive.seek(0)
+        root = Path(tempfile.mkdtemp(prefix="pi-local-", dir="/tmp"))
+        workspace = root / "workspace"
+        workspace.mkdir()
+        with tarfile.open(fileobj=archive, mode="r:") as tar:
+            tar.extractall(workspace, filter="data")
+    agent = root / "agent"
+    configure(agent, selected)
+    subprocess.run(box(workspace, [git, "init", "-q", "--template="]), check=True)
+    subprocess.run(box(workspace, [git, "add", "-f", "--", "."]), check=True)
+    try:
+        with relay(root, selected, PORT) as broker:
+            cli = pi_args(selected, TOOLS)
+            if args.prompt is not None:
+                cli += ["--print", "--", args.prompt]
+            return subprocess.run(box(workspace, cli, agent=agent, broker=broker)).returncode
+    finally:
+        print(f"Scratch checkout: {workspace}", file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("launch")
+    run.add_argument("--repo", default=".")
+    run.add_argument("--prompt")
+    run.add_argument("--model-id")
+    model_check = commands.add_parser("models")
+    model_check.add_argument("--model-id")
+    for name in ("verify", "dry-run", "smoke", "benchmark"):
+        check = commands.add_parser(name)
+        check.add_argument("--output", type=Path, required=True)
+        if name == "smoke":
+            check.add_argument("--preliminary", action="store_true")
+        if name in ("smoke", "benchmark"):
+            check.add_argument("--model-id")
+            check.add_argument("--project", default=None)
+            check.add_argument("--provenance", type=Path)
+            check.add_argument("--timeout", type=int, default=180)
+            check.add_argument("--no-compaction", action="store_true")
+            check.add_argument("--traces", type=Path)
+    args = parser.parse_args()
+    api = sys.modules[__name__]
+    try:
+        if args.command == "launch":
+            return launch(args)
+        if args.command == "models":
+            print(json.dumps({"id": model_id(args.model_id)}))
+            return 0
+        return {"verify": verify, "dry-run": dry_run, "smoke": smoke,
+                "benchmark": benchmark}[args.command](api, args)
+    except Unavailable as exc:
+        print(str(exc), file=sys.stderr)
+        return 3
+    except subprocess.CalledProcessError as exc:
+        print(f"Phase 1 setup command exited {exc.returncode}", file=sys.stderr)
+        return 2
+    except (OSError, ValueError) as exc:
+        print(f"Phase 1: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

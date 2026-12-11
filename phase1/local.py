@@ -29,12 +29,12 @@ TOOLS = "read,bash,edit,write"
 MAX_BODY = 1024 * 1024
 DEFAULT_EFFORT = "low"
 DEFAULT_TEMPERATURE = 0.2
-PROMPT = ("You are a coding assistant working in /workspace. Inspect files when you need context. "
-          "Use read to inspect named files, write to create files, and edit to replace text. "
-          "Use bash for searches across files, commands, and tests. Follow explicitly requested steps in order. "
-          "A successful write or edit confirms an explicitly specified change. Run checks when requested "
-          "or when the change requires behavioral evidence. Stop when the task is complete. "
-          "Put any required final newline in write content as \\n. For an exact or value-only reply, "
+PROMPT = ("You are a coding assistant working in /workspace. Follow requested steps in order. "
+          "For a named file, use read for inspection, write for creation, and edit for replacements. "
+          "Call edit directly when exact old and new text are supplied. Reserve bash for commands, "
+          "searches across files, and tests. Use finalNewline=true when write needs a trailing newline. "
+          "A successful write or edit confirms an exact requested change. Run additional checks "
+          "when requested or when establishing behavior. For an exact or value-only reply, "
           "emit the bare requested text with no Markdown, label, or commentary.")
 
 

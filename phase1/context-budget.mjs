@@ -1,6 +1,8 @@
 // Keep bounded tool results in Pi's transcript before its compactor sees them.
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { createReadToolDefinition, createWriteToolDefinition } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox";
 
 const READ_LINES = 80;
 const RESULT_BYTES = 2048;
@@ -46,8 +48,36 @@ async function shellPreview(text, bytes, details) {
 }
 
 export default function contextBudget(pi) {
+  const read = createReadToolDefinition(process.cwd());
+  const write = createWriteToolDefinition(process.cwd());
+  pi.registerTool({
+    ...read,
+    description: "Read a page of text. Use offset and limit to continue a larger file.",
+    parameters: Type.Object({
+      ...read.parameters.properties,
+      offset: Type.Optional(Type.Union([Type.Number(), Type.String()], {
+        description: "Positive one-based line number, as an integer or decimal string. Other values return an error.",
+      })),
+    }),
+  });
+  pi.registerTool({
+    ...write,
+    parameters: Type.Object({
+      ...write.parameters.properties,
+      finalNewline: Type.Optional(Type.Boolean({
+        description: "Ensure the content ends with a newline. Set true when the request requires it.",
+      })),
+    }),
+    async execute(id, { path, content, finalNewline }, signal, onUpdate, ctx) {
+      if (finalNewline && !content.endsWith("\n")) content += "\n";
+      return write.execute(id, { path, content }, signal, onUpdate, ctx);
+    },
+  });
+
   pi.on("tool_call", (event) => {
     if (event.toolName !== "read") return;
+    const offset = event.input.offset;
+    if (typeof offset === "string" && /^\d+$/.test(offset)) event.input.offset = Number(offset);
     for (const field of ["offset", "limit"]) {
       const value = event.input[field];
       if (value !== undefined && (!Number.isSafeInteger(value) || value < 1)) {
@@ -62,7 +92,7 @@ export default function contextBudget(pi) {
     const bytes = Buffer.from(text);
     if (bytes.length <= RESULT_BYTES) return;
     const preview = event.toolName === "read" && !event.isError
-      ? readPreview(bytes, event.input.offset ?? 1)
+      ? readPreview(bytes, Number(event.input.offset ?? 1))
       : await shellPreview(text, bytes, event.details);
     return {
       content: [{ type: "text", text: preview }],

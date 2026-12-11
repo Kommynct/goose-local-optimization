@@ -361,10 +361,11 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
             ),
         })
         tool_results = [item["content"] for item in messages if item["role"] == "tool"]
-        malformed = any("Exercise malformed arguments and recover." in str(item.get("content"))
-                        for item in messages if item["role"] == "user")
-        paged = any("Exercise a bounded read and continue." in str(item.get("content"))
-                    for item in messages if item["role"] == "user")
+        user_text = "\n".join(str(item.get("content")) for item in messages if item["role"] == "user")
+        malformed = "Exercise malformed arguments and recover." in user_text
+        offset_probe = "Exercise an invalid decimal offset and recover." in user_text
+        paged = "Exercise a bounded read and continue." in user_text
+        write_probe = "Write the fixture with a final newline." in user_text
         continuation = re.search(r"offset=(\d+)", tool_results[0]) if paged and tool_results else None
         if paged and tool_results and (len(tool_results) == 2 or continuation is None):
             bounded = (len(tool_results) == 2 and continuation is not None
@@ -372,17 +373,24 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
                        and tool_results[0].startswith("Line 1 ")
                        and tool_results[1].startswith(f"Line {continuation[1]} "))
             delta, finish = {"content": "bounded-ok" if bounded else "wrong"}, "stop"
-        elif not paged and tool_results and (not malformed or len(tool_results) == 2):
+        elif write_probe and tool_results:
+            delta, finish = {"content": "wrote"}, "stop"
+        elif not paged and tool_results and (not (malformed or offset_probe) or len(tool_results) == 2):
             content = "stub-token" if any("stub-token" in str(item) for item in tool_results) else "wrong"
             delta, finish = {"content": content}, "stop"
         elif data.get("tools"):
+            tool_name = "write" if write_probe else "read"
             arguments = {"path": "fixture.txt"}
             if continuation:
                 arguments["offset"] = int(continuation[1])
+            if offset_probe:
+                arguments["offset"] = "not-a-number" if not tool_results else "1"
+            if write_probe:
+                arguments.update(content="fixture", finalNewline=True)
             serialized = "{" if malformed and not tool_results else json.dumps(arguments)
             delta, finish = {"reasoning_content": "Read the fixture.", "tool_calls": [{
                 "index": 0, "id": f"call_{len(tool_results) + 1}", "type": "function",
-                "function": {"name": "read", "arguments": serialized},
+                "function": {"name": tool_name, "arguments": serialized},
             }]}, "tool_calls"
         else:
             delta, finish = {"content": "PHASE1_READY"}, "stop"
@@ -566,6 +574,11 @@ def verify(api, args):
             {"id": "mock-bounded-read", "prompt": "Exercise a bounded read and continue.",
              "tools": "read", "files": {"fixture.txt": "".join(f"Line {i} {'é' * 60}\n" for i in range(1, 200))},
              "answer": "bounded-ok", "calls": ["read", "read"]},
+            {"id": "mock-decimal-offset", "prompt": "Exercise an invalid decimal offset and recover.",
+             "tools": "read", "files": {"fixture.txt": "stub-token\n"}, "answer": "stub-token",
+             "calls": ["read", "read"], "tool_error": True},
+            {"id": "mock-explicit-newline", "prompt": "Write the fixture with a final newline.",
+             "tools": "write", "changes": {"fixture.txt": "fixture\n"}, "answer": "wrote", "calls": ["write"]},
         ]
         for case in cases:
             item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True, seed=42)
@@ -574,12 +587,12 @@ def verify(api, args):
             emit(out, item)
             failed += not item["outcome"]["passed"]
         report("upstream_request_shape",
-               len(server.requests) == 9 and sorted(tuple(r["tools"]) for r in server.requests)
-               == [()] + [("read",)] * 8 and all(r["model"] == MOCK_ID
+               len(server.requests) == 14 and sorted(tuple(r["tools"]) for r in server.requests)
+               == [()] + [("read",)] * 11 + [("write",)] * 2 and all(r["model"] == MOCK_ID
                    and r["max_tokens"] == 2048 and not r["authorized"] and r["seed"] == 42
                    and r["path"] == "/v1/chat/completions" for r in server.requests))
-        report("assistant_reasoning_replayed", len(server.requests) == 9 and all(
-            server.requests[i]["reasoning_replayed"] for i in (2, 4, 5, 7, 8)))
+        report("assistant_reasoning_replayed", len(server.requests) == 14 and all(
+            server.requests[i]["reasoning_replayed"] for i in (2, 4, 5, 7, 8, 10, 11, 13)))
     return int(bool(failed))
 
 

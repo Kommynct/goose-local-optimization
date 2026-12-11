@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, DEFAULT_VRAM_RESERVE, Unavailable, connection,
                      managed_backend, runtime_directory, speculation_mode)
 from trials import verify, smoke, benchmark, dry_run
+from workspace import named_task, export_patch
 
 ROOT = Path(__file__).parent
 PORT = 11434
@@ -283,7 +284,7 @@ def relay(root, model, port, timings=None, seed=None, *, effort=DEFAULT_EFFORT,
             thread.join()
 
 
-def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git=False):
+def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git=False, sessions=None):
     closure = Path(os.environ["PHASE1_CLOSURE"]).read_text().splitlines()
     args = [os.environ["PHASE1_BWRAP"], "--unshare-all", "--unshare-user", "--disable-userns",
             "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv",
@@ -308,6 +309,8 @@ def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git
         for config in ("settings.json", "models.json"):
             args += ["--ro-bind", str(agent / config), "/agent/" + config]
         args += ["--ro-bind", str(ROOT / "context-budget.mjs"), "/agent/context-budget.mjs"]
+    if sessions is not None:
+        args += ["--bind", str(sessions), "/sessions"]
     if readonly_git:
         metadata = workspace / ".git"
         if metadata.is_symlink() or not metadata.is_dir():
@@ -330,11 +333,12 @@ def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git
     """, "phase1", *command]
 
 
-def pi_args(model, tools):
+def pi_args(model, tools, *, persistent=False):
     cli = [os.environ["PHASE1_PI"], "--offline", "--no-approve",
            "--no-extensions", "--extension", "/agent/context-budget.mjs",
            "--no-mcp", "--no-skills", "--no-prompt-templates",
-           "--no-themes", "--no-context-files", "--agent-dir", "/agent", "--no-session",
+           "--no-themes", "--no-context-files", "--agent-dir", "/agent",
+           *(["--session-dir", "/sessions", "--session-id", "local"] if persistent else ["--no-session"]),
            "--provider", PROVIDER, "--model", model, "--thinking", "off", "--system-prompt", PROMPT]
     return cli + (["--tools", tools] if tools else ["--no-tools"])
 
@@ -379,8 +383,18 @@ def launch_workspace(repo):
     yield workspace, True
 
 
+@contextlib.contextmanager
+def launch_context(args):
+    if args.task is not None:
+        with named_task(args.task, args.repo, box, private_directory) as task:
+            yield task.workspace, True, task.sessions
+    else:
+        with launch_workspace(args.repo) as (workspace, snapshot):
+            yield workspace, snapshot, None
+
+
 def launch(args):
-    with launch_workspace(args.repo) as (workspace, snapshot), tempfile.TemporaryDirectory(
+    with launch_context(args) as (workspace, snapshot, sessions), tempfile.TemporaryDirectory(
         prefix="pi-local-session-", dir="/tmp"
     ) as temp, managed_backend(args, announce=True) as (endpoint, _):
         selected = model_id(args.model_id, endpoint)
@@ -390,11 +404,11 @@ def launch(args):
         label = "Scratch checkout" if snapshot else "Pi workspace"
         print(f"{label}: {workspace}", file=sys.stderr, flush=True)
         with relay(root, selected, endpoint, effort=args.effort, temperature=args.temperature) as broker:
-            cli = pi_args(selected, TOOLS)
+            cli = pi_args(selected, TOOLS, persistent=sessions is not None)
             if args.prompt is not None:
                 cli += ["--print", "--", args.prompt]
             return subprocess.run(box(workspace, cli, agent=agent, broker=broker,
-                                      readonly_git=snapshot)).returncode
+                                      readonly_git=snapshot, sessions=sessions)).returncode
 
 
 def main():
@@ -402,10 +416,16 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("launch")
     run.add_argument("--repo", help="Copy a Git checkout into a separate scratch directory")
+    run.add_argument("--task", help="Create a named private task with --repo, or reopen it without --repo")
     run.add_argument("--prompt")
     run.add_argument("--model-id")
     sampling_options(run)
     inference_options(run)
+    review = commands.add_parser("review", help="Export a named task as a patch without model inference")
+    review.add_argument("task")
+    review.add_argument("--output", type=Path, required=True)
+    workflow_check = commands.add_parser("verify-workflow")
+    workflow_check.add_argument("--output", type=Path, required=True)
     model_check = commands.add_parser("models")
     model_check.add_argument("--model-id")
     for name in ("verify", "dry-run", "smoke", "benchmark"):
@@ -434,6 +454,14 @@ def main():
             raise ValueError("--vram-reserve must be nonnegative")
         if args.command == "launch":
             return launch(args)
+        if args.command == "review":
+            with named_task(args.task, None, box, private_directory) as task:
+                size = export_patch(task, args.output, box)
+                print(f"Patch: {size} bytes; source commit {task.source}")
+            return 0
+        if args.command == "verify-workflow":
+            from workflow_checks import verify_workflow
+            return verify_workflow(api, args)
         if args.command == "models":
             print(json.dumps({"id": model_id(args.model_id)}))
             return 0

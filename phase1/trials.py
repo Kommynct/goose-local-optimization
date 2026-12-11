@@ -270,7 +270,7 @@ def trial_command(api, args, task_set, cases):
                                                 temperature=args.temperature,
                                                 poll=args.poll, idle_seconds=args.idle_seconds,
                                                 fit_target_mib=args.vram_reserve,
-                                                spec=args.speculation, warmup=not args.no_warmup,
+                                                spec=api.speculation_mode(args), warmup=not args.no_warmup,
                                                 backend_lifetime="session")
     if args.seed is not None:
         provenance.setdefault("config", {})["seed"] = args.seed
@@ -542,6 +542,11 @@ with socketserver.UnixStreamServer(sys.argv[sys.argv.index("--host") + 1], Handl
     args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, vram_reserve=2048,
                            speculation="none", no_warmup=False)
     checks = {}
+    with patch.dict(os.environ, {"PI_LOCAL_GGUF": ""}):
+        checks["default_mtp_scoped_to_installed_model"] = (
+            api.speculation_mode(SimpleNamespace(gguf=None, speculation=None)) == "draft-mtp"
+            and api.speculation_mode(SimpleNamespace(gguf=model, speculation=None)) == "none"
+        )
     with patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(root), "PHASE1_LLAMA": str(fake)}), \
             patch("backend.STARTUP_TIMEOUT", 5):
         with api.managed_backend(args) as (endpoint, startup):

@@ -19,7 +19,7 @@ import threading
 
 sys.path.insert(0, str(Path(__file__).parent))
 from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, DEFAULT_VRAM_RESERVE, Unavailable, connection,
-                     managed_backend, runtime_directory)
+                     managed_backend, runtime_directory, speculation_mode)
 from trials import verify, smoke, benchmark, dry_run
 
 ROOT = Path(__file__).parent
@@ -466,7 +466,8 @@ def inference_options(parser):
     parser.add_argument("--poll", type=int, choices=range(0, 101), metavar="0..100", default=DEFAULT_POLL)
     parser.add_argument("--vram-reserve", type=int, metavar="MIB", default=DEFAULT_VRAM_RESERVE,
                         help="Target GPU memory margin in MiB (default: %(default)s)")
-    parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"), default="none")
+    parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"),
+                        help="Decoding mode (default: embedded MTP with the installed Unbound model)")
     parser.add_argument("--no-warmup", action="store_true", help="Skip llama.cpp's startup warmup")
 
 

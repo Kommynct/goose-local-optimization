@@ -77,10 +77,20 @@ def stop(process):
             process.wait()
 
 
+def configured_gguf(args):
+    return Path(args.gguf or os.environ.get("PI_LOCAL_GGUF") or DEFAULT_GGUF).expanduser()
+
+
+def speculation_mode(args):
+    if args.speculation is not None:
+        return args.speculation
+    return "draft-mtp" if configured_gguf(args).resolve() == DEFAULT_GGUF else "none"
+
+
 def backend_flags(args, endpoint):
-    configured = args.gguf or os.environ.get("PI_LOCAL_GGUF") or DEFAULT_GGUF
+    configured = configured_gguf(args)
     try:
-        model = Path(configured).expanduser().resolve(strict=True)
+        model = configured.resolve(strict=True)
     except OSError as exc:
         raise Unavailable(f"GGUF is unavailable at {configured}") from exc
     if not model.is_file() or not os.access(model, os.R_OK):
@@ -90,7 +100,7 @@ def backend_flags(args, endpoint):
         "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
         "--fit-target", str(args.vram_reserve), "--lazy-mode", "auto", "--cache-ram", "256",
         "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
-        "--spec-type", args.speculation,
+        "--spec-type", speculation_mode(args),
     ]
     if args.no_warmup:
         flags.append("--no-warmup")

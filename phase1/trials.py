@@ -331,15 +331,17 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
             "path": self.path,
         })
         messages = data["messages"]
-        had_read = any(item["role"] == "tool" for item in messages)
-        if had_read:
-            tool_results = [item["content"] for item in messages if item["role"] == "tool"]
+        tool_results = [item["content"] for item in messages if item["role"] == "tool"]
+        malformed = any("Exercise malformed arguments and recover." in str(item.get("content"))
+                        for item in messages if item["role"] == "user")
+        if tool_results and (not malformed or len(tool_results) == 2):
             content = "stub-token" if any("stub-token" in str(item) for item in tool_results) else "wrong"
             delta, finish = {"content": content}, "stop"
         elif data.get("tools"):
+            arguments = "{" if malformed and not tool_results else '{"path":"fixture.txt"}'
             delta, finish = {"tool_calls": [{
-                "index": 0, "id": "call_1", "type": "function",
-                "function": {"name": "read", "arguments": '{"path":"fixture.txt"}'},
+                "index": 0, "id": f"call_{len(tool_results) + 1}", "type": "function",
+                "function": {"name": "read", "arguments": arguments},
             }]}, "tool_calls"
         else:
             delta, finish = {"content": "PHASE1_READY"}, "stop"
@@ -497,6 +499,9 @@ def verify(api, args):
             suites()["protocol"][0],
             {"id": "mock-read", "prompt": "Use read on fixture.txt.", "tools": "read",
              "files": {"fixture.txt": "stub-token\n"}, "answer": "stub-token", "calls": ["read"]},
+            {"id": "mock-malformed-recovery", "prompt": "Exercise malformed arguments and recover.",
+             "tools": "read", "files": {"fixture.txt": "stub-token\n"}, "answer": "stub-token",
+             "calls": ["read", "read"], "tool_error": True},
         ]
         for case in cases:
             item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True)
@@ -505,8 +510,8 @@ def verify(api, args):
             emit(out, item)
             failed += not item["outcome"]["passed"]
         report("upstream_request_shape",
-               len(server.requests) == 3 and sorted(tuple(r["tools"]) for r in server.requests)
-               == [(), ("read",), ("read",)] and all(r["model"] == MOCK_ID
+               len(server.requests) == 6 and sorted(tuple(r["tools"]) for r in server.requests)
+               == [()] + [("read",)] * 5 and all(r["model"] == MOCK_ID
                    and r["max_tokens"] == 2048 and not r["authorized"]
                    and r["path"] == "/v1/chat/completions" for r in server.requests))
     return int(bool(failed))

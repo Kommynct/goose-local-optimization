@@ -11,11 +11,11 @@
   "fixture_sha256": "5ed414f36c01bfc78b558ab3b9015bdc81366fd1d56454b5e034e66d18d15679",
   "commands": [
     "nix build --print-out-paths --out-link ../phase1-result .#phase1",
-    "../phase1-result/bin/phase1 verify --output ../validation/integration-publish.jsonl",
+    "../phase1-result/bin/phase1 verify --output ../validation/integration-malformed-final.jsonl",
     "../phase1-result/bin/phase1 dry-run --output ../validation/benchmark-dry-run-publish.jsonl"
   ],
   "offline_integration": {
-    "passed": 24,
+    "passed": 26,
     "failed": 0
   },
   "grade_self_tests": {
@@ -33,7 +33,7 @@
     "model_ids": []
   },
   "sha256": {
-    "integration.jsonl": "03fd9093bc263b49f83d04cff3cf81a5f7c2aca6ff6a71a4163d66b464c61847",
+    "integration.jsonl": "bf36701a87563ece61b6f0544440f2bf942de8cdcb10f7b87c0778a5952fe3e3",
     "benchmark-dry-run.jsonl": "76900ca2fe08f681e07e7ace70dc413b15dfacc320fd1ed8b4a4fda3b1baa2a3",
     "provenance.json": "211cc6bad3cb1906961626bc98fcb96b2eccbd8a785f423928b471b56a359bd9"
   }

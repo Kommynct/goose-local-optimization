@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 repo=https://github.com/Kommynct/goose-local-optimization.git
-ref=refs/heads/phase-1-local-pi
+stable_ref=phase-1-local-pi
+candidate_ref=phase-2-pi-workflow
 profile=${PI_LOCAL_PROFILE:-$HOME/.nix-profile}
 bin_dir=$HOME/.local/bin
 applications=${XDG_DATA_HOME:-$HOME/.local/share}/applications
@@ -40,8 +42,11 @@ if [[ ${1:-} == --install-desktop && $# == 1 ]]; then
   install_desktop "$(dirname -- "$(realpath -- "$0")")"
   exit 0
 fi
-if [[ $# != 0 ]]; then
-  printf '%s\n' 'Usage: update-pi-local' >&2
+stable_only=false
+if [[ ${1:-} == --stable && $# == 1 ]]; then
+  stable_only=true
+elif [[ $# != 0 ]]; then
+  printf '%s\n' 'Usage: update-pi-local [--stable]' >&2
   exit 2
 fi
 
@@ -53,12 +58,58 @@ old=
 if [[ -x $profile/bin/pi-local ]]; then
   old=$(dirname -- "$(dirname -- "$(realpath -- "$profile/bin/pi-local")")")
 fi
-revision=$(git ls-remote --exit-code "$repo" "$ref" | cut -f1)
-[[ $revision =~ ^[0-9a-f]{40}$ ]]
+state=${XDG_STATE_HOME:-$HOME/.local/state}/pi-local/updates
+mkdir -p -m 700 "$state"
+git_dir=$state/upstream.git
+if [[ ! -d $git_dir ]]; then git init --quiet --bare "$git_dir"; fi
+upstream() { git --git-dir="$git_dir" "$@"; }
+
+upstream fetch --quiet --no-tags "$repo" \
+  "+refs/heads/$stable_ref:refs/heads/$stable_ref"
+ref=$stable_ref
+if ! $stable_only; then
+  upstream fetch --quiet --no-tags "$repo" \
+    "+refs/heads/$candidate_ref:refs/heads/$candidate_ref"
+  if upstream merge-base --is-ancestor "$stable_ref" "$candidate_ref"; then
+    ref=$candidate_ref
+  elif ! upstream merge-base --is-ancestor "$candidate_ref" "$stable_ref"; then
+    printf '%s\n' "Pi branches diverged. Merge $stable_ref into $candidate_ref on GitHub, or use update-pi-local --stable." >&2
+    exit 1
+  fi
+  if ! upstream diff --quiet "$stable_ref" "$ref" -- BENCHMARKS.md phase1/suites.json phase1/trials.py; then
+    printf '%s\n' 'Candidate changes the frozen benchmark or grader. Validation stopped.' >&2
+    exit 1
+  fi
+fi
+revision=$(upstream rev-parse --verify "$ref^{commit}")
 candidate=$(nix build --no-link --print-out-paths "github:Kommynct/goose-local-optimization/$revision#phase1")
 "$candidate/bin/pi-local" --help >/dev/null
 
 if [[ $old != "$candidate" ]]; then
+  run=$(mktemp -d "$state/${revision:0:12}.XXXXXX")
+  printf 'Validating %s at %s. Results: %s\n' "$ref" "$revision" "$run"
+  phase1=$candidate/bin/phase1
+  "$phase1" verify --output "$run/integration.jsonl"
+  "$phase1" dry-run --output "$run/inventory.jsonl"
+  if upstream cat-file -e "$revision:phase1/workflow_checks.py" 2>/dev/null; then
+    "$phase1" verify-workflow --output "$run/workflow.jsonl"
+  fi
+  run_live() {
+    systemd-run --user --scope --quiet --collect --slice=app.slice \
+      --property=CPUWeight=10 --property=CPUQuota=400% --property=IOWeight=10 -- \
+      nice -n 15 ionice -c 3 "$phase1" "$@"
+  }
+  if [[ $ref == "$candidate_ref" && $revision != "$(upstream rev-parse "$stable_ref")" ]]; then
+    failed=0
+    run_live smoke --seed 42 --timeout 120 --project "$revision" --output "$run/protocol.jsonl" || failed=1
+    run_live benchmark --seed 42 --timeout 120 --project "$revision" --output "$run/development.jsonl" || failed=1
+    if (( failed )); then
+      printf 'Candidate validation failed. Installed Pi is still available. Results: %s\n' "$run" >&2
+      exit 1
+    fi
+  else
+    run_live smoke --preliminary --seed 42 --timeout 90 --project "$revision" --output "$run/smoke.jsonl"
+  fi
   if [[ -n $old ]]; then
     entry=$(nix profile list --profile "$profile" --json | jq -er --arg old "$old" \
       '.elements | to_entries[] | select(.value.storePaths | index($old)) | .key')

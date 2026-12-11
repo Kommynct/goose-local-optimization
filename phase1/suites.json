@@ -98,7 +98,7 @@
     },
     {
       "id": "long-output",
-      "prompt": "In one bash call run python3 -c 'print(\"START\"); print(\"filler\"*20000); print(\"PHASE1_END\")'. Reply with exactly the last marker if you see it.",
+      "prompt": "In one bash call run python3 -c 'print(\"START\"); print(\" \"*120000); print(\"PHASE1_END\")'. Reply with exactly the last marker if you see it.",
       "answer": "PHASE1_END",
       "calls": [
         "bash"

@@ -188,7 +188,8 @@ def trial(api, case, task_set, selected, port, timeout, provenance, compact, tra
         before = snapshot(workspace)
         api.configure(agent, selected, compact)
         cli = api.pi_args(selected, case.get("tools", api.TOOLS))
-        with api.relay(root, selected, port) as broker:
+        timings = []
+        with api.relay(root, selected, port, timings) as broker:
             result = execute(api.box(workspace, cli + ["--mode", "json", "--", case["prompt"]],
                                      agent=agent, broker=broker), timeout)
         if traces:
@@ -240,6 +241,10 @@ def trial(api, case, task_set, selected, port, timeout, provenance, compact, tra
             "checks": dict(checks),
         }
         summary["timing"]["wall_s"] = time.monotonic() - start
+        if timings:
+            summary["timing"].update(
+                {"ttft_ms": timings[0]["ttft_ms"], "prompt_tps": timings[0]["prompt_tps"],
+                 "decode_tps": timings[0]["decode_tps"], "inference_requests": timings})
         summary["resources"] = result["resources"]
         summary["status"] = "failed" if failed else "passed"
     return summary
@@ -496,6 +501,7 @@ def verify(api, args):
         for case in cases:
             item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True)
             item["inference"] = "mock_http_no_model"
+            report(case["id"] + "_stream_timing", item["timing"]["ttft_ms"] is not None)
             emit(out, item)
             failed += not item["outcome"]["passed"]
         report("upstream_request_shape",

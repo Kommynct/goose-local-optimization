@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import threading
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -162,21 +163,55 @@ class Relay(http.server.BaseHTTPRequestHandler):
             self.send_error(429)
             return
         conn = http.client.HTTPConnection("127.0.0.1", self.server.upstream, timeout=180)
+        start = time.monotonic()
+        timing = {"ttft_ms": None, "prompt_tps": None, "decode_tps": None}
+        status = None
         try:
             headers = {"Content-Type": "application/json"} if body is not None else {}
             conn.request(self.command, self.path, body, headers)
             with conn.getresponse() as response:
-                self.send_response(response.status)
-                self.send_header("Content-Type", response.getheader("Content-Type", "application/json"))
+                status = response.status
+                media = response.getheader("Content-Type", "application/json")
+                self.send_response(status)
+                self.send_header("Content-Type", media)
                 self.end_headers()
-                while chunk := response.read1(65536):
-                    self.wfile.write(chunk)
+                if media.partition(";")[0] == "text/event-stream":
+                    self.forward_events(response, start, timing)
+                else:
+                    while chunk := response.read1(65536):
+                        self.wfile.write(chunk)
         except (OSError, http.client.HTTPException):
             if not self.wfile.closed:
                 self.close_connection = True
         finally:
             conn.close()
+            if body is not None and self.server.timings is not None and len(self.server.timings) < 256:
+                self.server.timings.append({"http_status": status, "wall_s": time.monotonic() - start,
+                                            **timing})
             self.server.active.release()
+
+    def forward_events(self, response, start, timing):
+        while line := response.readline(65536):
+            self.wfile.write(line)
+            if not line.startswith(b"data: {"):
+                continue
+            try:
+                data = json.loads(line[6:])
+                deltas = [choice.get("delta") or {} for choice in data.get("choices", [])]
+                if timing["ttft_ms"] is None and any(
+                    delta.get(key) for delta in deltas
+                    for key in ("content", "reasoning_content", "tool_calls")
+                ):
+                    timing["ttft_ms"] = (time.monotonic() - start) * 1000
+                reported = data.get("timings") or {}
+                for source, target in (("prompt_per_second", "prompt_tps"),
+                                       ("predicted_per_second", "decode_tps")):
+                    value = reported.get(source)
+                    if type(value) in (int, float) and value > 0:
+                        timing[target] = value
+            except (AttributeError, TypeError, ValueError):
+                # The SDK still receives the original SSE bytes.
+                pass
 
 
 def text_message(message):
@@ -223,12 +258,13 @@ class UnixRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 
 @contextlib.contextmanager
-def relay(root, model, port):
+def relay(root, model, port, timings=None):
     socket = root / "relay"
     with UnixRelay(str(socket), Relay) as server:
         server.model = model
         server.upstream = port
         server.active = threading.BoundedSemaphore(1)
+        server.timings = timings
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -252,7 +288,7 @@ def box(workspace, command, *, agent=None, broker=None, grade=None):
         "PATH": os.environ["PHASE1_PATH"], "SHELL": "/bin/bash",
         "TERM": os.environ.get("TERM", "dumb"), "XDG_CONFIG_HOME": "/home/agent/.config",
         "XDG_CACHE_HOME": "/home/agent/.cache", "GIT_CONFIG_NOSYSTEM": "1",
-        "PI_CODING_AGENT_DIR": "/agent", "PI_OFFLINE": "1", "NO_COLOR": "1",
+        "PYTHONDONTWRITEBYTECODE": "1", "PI_CODING_AGENT_DIR": "/agent", "PI_OFFLINE": "1", "NO_COLOR": "1",
     }.items():
         args += ["--setenv", name, value]
     shell = os.environ["PHASE1_BASH"]

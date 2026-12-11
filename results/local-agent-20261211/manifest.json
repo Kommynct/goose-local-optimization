@@ -8,14 +8,14 @@
   "nix_version": "2.35.6",
   "pi_license": "MIT",
   "system": "x86_64-linux",
-  "fixture_sha256": "7df1836d44c068e1bfc2026c7aefa1cf910e7e40e7062a5fb50ea95f4a7b7a1a",
+  "fixture_sha256": "5ed414f36c01bfc78b558ab3b9015bdc81366fd1d56454b5e034e66d18d15679",
   "commands": [
     "nix build --print-out-paths --out-link ../phase1-result .#phase1",
-    "../phase1-result/bin/phase1 verify --output ../../outputs/integration.jsonl",
-    "../phase1-result/bin/phase1 dry-run --output ../../outputs/benchmark-dry-run.jsonl"
+    "../phase1-result/bin/phase1 verify --output ../validation/integration-publish.jsonl",
+    "../phase1-result/bin/phase1 dry-run --output ../validation/benchmark-dry-run-publish.jsonl"
   ],
   "offline_integration": {
-    "passed": 22,
+    "passed": 24,
     "failed": 0
   },
   "grade_self_tests": {
@@ -33,8 +33,8 @@
     "model_ids": []
   },
   "sha256": {
-    "integration.jsonl": "4b4829f3916726eeff8217195e4dc47b1a27ccfecd56bcdacbf9965454666fb4",
-    "benchmark-dry-run.jsonl": "b30f7d2b0481b8e6d94a1f383e65260383a74f6c82bc67462dc0ca1dea3189f6",
+    "integration.jsonl": "03fd9093bc263b49f83d04cff3cf81a5f7c2aca6ff6a71a4163d66b464c61847",
+    "benchmark-dry-run.jsonl": "76900ca2fe08f681e07e7ace70dc413b15dfacc320fd1ed8b4a4fda3b1baa2a3",
     "provenance.json": "211cc6bad3cb1906961626bc98fcb96b2eccbd8a785f423928b471b56a359bd9"
   }
 }

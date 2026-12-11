@@ -1,0 +1,731 @@
+{
+  "schema_version": 1,
+  "benchmark_spec_sha256": "a214612d05b9cbdbd9ab55b1378fe3b0abeee721abcc926afb2a4afa05f73a5b",
+  "fixture_sha256": "5ed414f36c01bfc78b558ab3b9015bdc81366fd1d56454b5e034e66d18d15679",
+  "grader_sha256": "3aedc1cd58af62e1f0a77ac935c530f19e6fe109d8ff8b6a178b642bcbd8581f",
+  "protocol": {
+    "suite": {
+      "attempted": 12,
+      "end_to_end_s": 280.86929394800245,
+      "end_to_end_successes_per_1000_s": 39.16412451279362,
+      "kind": "suite",
+      "pass_rate": 0.9166666666666666,
+      "passed": 11,
+      "scheduled": 12,
+      "schema_version": 1,
+      "startup_s": 8.221107418001338,
+      "successes_per_1000_s": 40.34503269578727,
+      "task_set": "protocol",
+      "wall_s": 272.6481865300011
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 2048,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "draft-mtp",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "model": {
+      "license": "Apache-2.0",
+      "quant": "IQ3_XXS + IQ4_NL PLE",
+      "release": "v1.2",
+      "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+      "sha256": {
+        "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+        "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    },
+    "git_revisions": {
+      "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+      "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+      "project": "886ecb6a0bc8776b88f75f87f233932d78397eb5"
+    },
+    "failures": [
+      {
+        "id": "no-op",
+        "reason": "tool_sequence"
+      }
+    ],
+    "pass_rate_wilson_95": [
+      0.646120088858892,
+      0.9851349055950824
+    ],
+    "wall_time_s": {
+      "median": 7.482935005500622,
+      "p95": 73.32400082999811
+    },
+    "host_resources": {
+      "samples": 143,
+      "maximum_vram_mib": 7776.727,
+      "minimum_available_ram_mib": 12063.301,
+      "shell_spawn_p95_ms": 5.118,
+      "swap_in_mib": 4008.6796875,
+      "swap_out_mib": 2341.17578125
+    },
+    "edit": {
+      "status": "passed",
+      "checks": {
+        "agent_settled": true,
+        "assistant_error": true,
+        "diff_invariants": true,
+        "tool_error": true,
+        "tool_sequence": true
+      },
+      "tools": [
+        {
+          "error": false,
+          "tool": "edit"
+        }
+      ],
+      "context_overflow": false
+    },
+    "context-pressure": {
+      "status": "passed",
+      "checks": {
+        "agent_settled": true,
+        "assistant_error": true,
+        "diff_invariants": true,
+        "response": true,
+        "tool_error": true,
+        "tool_sequence": true
+      },
+      "tools": [
+        {
+          "error": false,
+          "tool": "read"
+        }
+      ],
+      "context_overflow": false
+    }
+  },
+  "development": {
+    "suite": {
+      "attempted": 8,
+      "end_to_end_s": 135.93738180100627,
+      "end_to_end_successes_per_1000_s": 58.850625883841914,
+      "kind": "suite",
+      "pass_rate": 1.0,
+      "passed": 8,
+      "scheduled": 8,
+      "schema_version": 1,
+      "startup_s": 8.219803776002664,
+      "successes_per_1000_s": 62.638206296347235,
+      "task_set": "development",
+      "wall_s": 127.7175780250036
+    },
+    "config": {
+      "backend": "rocm",
+      "backend_lifetime": "session",
+      "cache_ram_mib": 256,
+      "cache_warming": "off",
+      "compaction": true,
+      "context": 8192,
+      "fit_target_mib": 2048,
+      "gpu_layers": -1,
+      "idle_seconds": 120,
+      "keep_recent_tokens": 3072,
+      "lazy_mode": "auto",
+      "max_tokens": 2048,
+      "offline": true,
+      "parallel": 1,
+      "poll": 0,
+      "reasoning_effort": "none",
+      "reserve_tokens": 2048,
+      "seed": 42,
+      "spec": "draft-mtp",
+      "temperature": 0.2,
+      "threads": 12,
+      "warmup": true
+    },
+    "model": {
+      "license": "Apache-2.0",
+      "quant": "IQ3_XXS + IQ4_NL PLE",
+      "release": "v1.2",
+      "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+      "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+      "sha256": {
+        "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+        "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      }
+    },
+    "git_revisions": {
+      "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+      "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+      "project": "deccbd76d1546a330b28a77f28a0eaf4822fca51"
+    },
+    "failures": [],
+    "pass_rate_wilson_95": [
+      0.6755924351161318,
+      1
+    ],
+    "wall_time_s": {
+      "median": 13.515124436995393,
+      "p95": 24.25918393699976
+    },
+    "host_resources": {
+      "samples": 69,
+      "maximum_vram_mib": 7550.871,
+      "minimum_available_ram_mib": 16076.719,
+      "shell_spawn_p95_ms": 6.007,
+      "swap_in_mib": 591.97265625,
+      "swap_out_mib": 701.62109375
+    }
+  },
+  "model_independent": {
+    "passed": 42,
+    "total": 42
+  },
+  "held_out": {
+    "status": "not-run",
+    "reason": "User withdrew the request; the project specifies criteria but supplies no frozen fixtures."
+  },
+  "installed_state": {
+    "schema_version": 1,
+    "nix_package": "pvf7rrnj3dhqaak9jj7rynkiknqsrvbs-pi-local-phase1",
+    "experimental_build_installed": false,
+    "backend_absent_after_exit": true,
+    "socket_absent_after_exit": true,
+    "stale_socket_removed": false,
+    "host_tcp_port_closed_after_exit": true,
+    "original_system_service": {
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "MainPID": "0"
+    }
+  },
+  "promotion": {
+    "status": "not-installed",
+    "reason": "Protocol no-op regression on candidate."
+  },
+  "experiments": {
+    "protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 74.99841413199465,
+        "end_to_end_successes_per_1000_s": 146.669767985232,
+        "kind": "suite",
+        "pass_rate": 0.9166666666666666,
+        "passed": 11,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 7.419685935994494,
+        "successes_per_1000_s": 162.77311357645624,
+        "task_set": "protocol",
+        "wall_s": 67.57872819600016
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "model": {
+        "license": "Apache-2.0",
+        "quant": "IQ3_XXS + IQ4_NL PLE",
+        "release": "v1.2",
+        "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+        "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+        "sha256": {
+          "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+          "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      },
+      "git_revisions": {
+        "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+        "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "project": "deccbd76d1546a330b28a77f28a0eaf4822fca51"
+      },
+      "failures": [
+        {
+          "id": "missing-file-recovery",
+          "reason": "tool_sequence"
+        }
+      ],
+      "pass_rate_wilson_95": [
+        0.646120088858892,
+        0.9851349055950824
+      ],
+      "wall_time_s": {
+        "median": 4.808131118003075,
+        "p95": 14.287219013996946
+      },
+      "host_resources": {
+        "samples": 39,
+        "maximum_vram_mib": 7849.797,
+        "minimum_available_ram_mib": 16105.586,
+        "shell_spawn_p95_ms": 5.192,
+        "swap_in_mib": 460.58984375,
+        "swap_out_mib": 984.26171875
+      },
+      "edit": {
+        "status": "passed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "tool_error": true,
+          "tool_sequence": true
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "edit"
+          }
+        ],
+        "context_overflow": false
+      },
+      "context-pressure": {
+        "status": "passed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "response": true,
+          "tool_error": true,
+          "tool_sequence": true
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "read"
+          }
+        ],
+        "context_overflow": false
+      }
+    },
+    "development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 135.93738180100627,
+        "end_to_end_successes_per_1000_s": 58.850625883841914,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 8,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 8.219803776002664,
+        "successes_per_1000_s": 62.638206296347235,
+        "task_set": "development",
+        "wall_s": 127.7175780250036
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "model": {
+        "license": "Apache-2.0",
+        "quant": "IQ3_XXS + IQ4_NL PLE",
+        "release": "v1.2",
+        "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+        "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+        "sha256": {
+          "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+          "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      },
+      "git_revisions": {
+        "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+        "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "project": "deccbd76d1546a330b28a77f28a0eaf4822fca51"
+      },
+      "failures": [],
+      "pass_rate_wilson_95": [
+        0.6755924351161318,
+        1
+      ],
+      "wall_time_s": {
+        "median": 13.515124436995393,
+        "p95": 24.25918393699976
+      },
+      "host_resources": {
+        "samples": 69,
+        "maximum_vram_mib": 7550.871,
+        "minimum_available_ram_mib": 16076.719,
+        "shell_spawn_p95_ms": 6.007,
+        "swap_in_mib": 591.97265625,
+        "swap_out_mib": 701.62109375
+      }
+    },
+    "final-protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 74.38977693800553,
+        "end_to_end_successes_per_1000_s": 147.86978067116814,
+        "kind": "suite",
+        "pass_rate": 0.9166666666666666,
+        "passed": 11,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 8.018918258007034,
+        "successes_per_1000_s": 165.73538777064155,
+        "task_set": "protocol",
+        "wall_s": 66.37085867999849
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "model": {
+        "license": "Apache-2.0",
+        "quant": "IQ3_XXS + IQ4_NL PLE",
+        "release": "v1.2",
+        "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+        "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+        "sha256": {
+          "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+          "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      },
+      "git_revisions": {
+        "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+        "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "project": "3289fcb1f46503274b8ce329bbcc5c0efc3dcf21"
+      },
+      "failures": [
+        {
+          "id": "edit",
+          "reason": "tool_sequence"
+        }
+      ],
+      "pass_rate_wilson_95": [
+        0.646120088858892,
+        0.9851349055950824
+      ],
+      "wall_time_s": {
+        "median": 4.805172688502353,
+        "p95": 9.740669790000538
+      },
+      "host_resources": {
+        "samples": 39,
+        "maximum_vram_mib": 7704.633,
+        "minimum_available_ram_mib": 16186.527,
+        "shell_spawn_p95_ms": 6.604,
+        "swap_in_mib": 696.03125,
+        "swap_out_mib": 749.6796875
+      },
+      "edit": {
+        "status": "failed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "tool_error": false,
+          "tool_sequence": false
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "edit"
+          },
+          {
+            "error": false,
+            "tool": "read"
+          },
+          {
+            "error": true,
+            "tool": "edit"
+          },
+          {
+            "error": false,
+            "tool": "read"
+          }
+        ],
+        "context_overflow": false
+      },
+      "context-pressure": {
+        "status": "passed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "response": true,
+          "tool_error": true,
+          "tool_sequence": true
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "read"
+          }
+        ],
+        "context_overflow": false
+      }
+    },
+    "final-development": {
+      "suite": {
+        "attempted": 8,
+        "end_to_end_s": 111.32626569199783,
+        "end_to_end_successes_per_1000_s": 71.86084928181546,
+        "kind": "suite",
+        "pass_rate": 1.0,
+        "passed": 8,
+        "scheduled": 8,
+        "schema_version": 1,
+        "startup_s": 7.619627729000058,
+        "successes_per_1000_s": 77.14067447499721,
+        "task_set": "development",
+        "wall_s": 103.70663796299777
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "model": {
+        "license": "Apache-2.0",
+        "quant": "IQ3_XXS + IQ4_NL PLE",
+        "release": "v1.2",
+        "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+        "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+        "sha256": {
+          "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+          "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      },
+      "git_revisions": {
+        "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+        "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "project": "3289fcb1f46503274b8ce329bbcc5c0efc3dcf21"
+      },
+      "failures": [],
+      "pass_rate_wilson_95": [
+        0.6755924351161318,
+        1
+      ],
+      "wall_time_s": {
+        "median": 11.353457526500279,
+        "p95": 23.601257123002142
+      },
+      "host_resources": {
+        "samples": 57,
+        "maximum_vram_mib": 7634.691,
+        "minimum_available_ram_mib": 15994.984,
+        "shell_spawn_p95_ms": 6.909,
+        "swap_in_mib": 555.82421875,
+        "swap_out_mib": 246.2265625
+      }
+    },
+    "recovery-release-protocol": {
+      "suite": {
+        "attempted": 12,
+        "end_to_end_s": 280.86929394800245,
+        "end_to_end_successes_per_1000_s": 39.16412451279362,
+        "kind": "suite",
+        "pass_rate": 0.9166666666666666,
+        "passed": 11,
+        "scheduled": 12,
+        "schema_version": 1,
+        "startup_s": 8.221107418001338,
+        "successes_per_1000_s": 40.34503269578727,
+        "task_set": "protocol",
+        "wall_s": 272.6481865300011
+      },
+      "config": {
+        "backend": "rocm",
+        "backend_lifetime": "session",
+        "cache_ram_mib": 256,
+        "cache_warming": "off",
+        "compaction": true,
+        "context": 8192,
+        "fit_target_mib": 2048,
+        "gpu_layers": -1,
+        "idle_seconds": 120,
+        "keep_recent_tokens": 3072,
+        "lazy_mode": "auto",
+        "max_tokens": 2048,
+        "offline": true,
+        "parallel": 1,
+        "poll": 0,
+        "reasoning_effort": "none",
+        "reserve_tokens": 2048,
+        "seed": 42,
+        "spec": "draft-mtp",
+        "temperature": 0.2,
+        "threads": 12,
+        "warmup": true
+      },
+      "model": {
+        "license": "Apache-2.0",
+        "quant": "IQ3_XXS + IQ4_NL PLE",
+        "release": "v1.2",
+        "repo": "nokeepai/Qwen4-35B-A3B-Unbound-GGUF",
+        "revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+        "sha256": {
+          "main": "77fb7b5a3cbf15d33cec394b9c034fc0d83cf3db6d37877202733b66d79206ec",
+          "ple": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        }
+      },
+      "git_revisions": {
+        "engine": "1579b02545274244eb159d204218d8dfab37baf0",
+        "harness": "867444aa64f64a5dd69efe74a620530fa5fd37ea",
+        "project": "886ecb6a0bc8776b88f75f87f233932d78397eb5"
+      },
+      "failures": [
+        {
+          "id": "no-op",
+          "reason": "tool_sequence"
+        }
+      ],
+      "pass_rate_wilson_95": [
+        0.646120088858892,
+        0.9851349055950824
+      ],
+      "wall_time_s": {
+        "median": 7.482935005500622,
+        "p95": 73.32400082999811
+      },
+      "host_resources": {
+        "samples": 143,
+        "maximum_vram_mib": 7776.727,
+        "minimum_available_ram_mib": 12063.301,
+        "shell_spawn_p95_ms": 5.118,
+        "swap_in_mib": 4008.6796875,
+        "swap_out_mib": 2341.17578125
+      },
+      "edit": {
+        "status": "passed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "tool_error": true,
+          "tool_sequence": true
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "edit"
+          }
+        ],
+        "context_overflow": false
+      },
+      "context-pressure": {
+        "status": "passed",
+        "checks": {
+          "agent_settled": true,
+          "assistant_error": true,
+          "diff_invariants": true,
+          "response": true,
+          "tool_error": true,
+          "tool_sequence": true
+        },
+        "tools": [
+          {
+            "error": false,
+            "tool": "read"
+          }
+        ],
+        "context_overflow": false
+      }
+    },
+    "recovery-release-development": {
+      "status": "incomplete",
+      "completed_cases": 3,
+      "reason": "Stopped after sustained host swap and elevated latency."
+    },
+    "recovery-greedy": {
+      "status": "incomplete",
+      "completed_cases": 2,
+      "reason": "The 110-second diagnostic cap elapsed before the no-op result."
+    },
+    "recovery-greedy-ordinary": {
+      "status": "not-run",
+      "reason": "Diagnostic time cap reached."
+    }
+  }
+}

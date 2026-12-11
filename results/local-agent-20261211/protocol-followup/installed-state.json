@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "nix_package": "pvf7rrnj3dhqaak9jj7rynkiknqsrvbs-pi-local-phase1",
+  "experimental_build_installed": false,
+  "backend_absent_after_exit": true,
+  "socket_absent_after_exit": true,
+  "stale_socket_removed": false,
+  "host_tcp_port_closed_after_exit": true,
+  "original_system_service": {
+    "LoadState": "not-found",
+    "ActiveState": "inactive",
+    "MainPID": "0"
+  }
+}

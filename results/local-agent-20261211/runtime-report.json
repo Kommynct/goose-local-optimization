@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "project_revision_under_test": "a1148a692bda62925eb6c00cf22861bbe92f356f",
+  "backend": "rocm",
+  "engine_version": "1.1.1",
+  "engine_revision": "1579b02545274244eb159d204218d8dfab37baf0",
+  "validated_model_revision": "4452ba2d40cf16438606e04614f02ffa8c1d0a35",
+  "both_installed_shards_sha256_verified": true,
+  "health_http": 200,
+  "models_http": 200,
+  "advertised_model_count": 1,
+  "advertised_model_id_matches_installed_main": true,
+  "nixos_activation": "test",
+  "server": {
+    "backend": "rocm",
+    "context": 8192,
+    "parallel": 1,
+    "gpu_layers": -1,
+    "lazy_mode": "auto",
+    "cache_ram_mib": 256,
+    "offline": true,
+    "spec": "none",
+    "threads_observed": 12,
+    "wait_for_ready_s": 28.0648870240002
+  },
+  "resources": {
+    "sample_scope": "host during install verification, activation, and both preliminary trials",
+    "sample_count": 137,
+    "sample_duration_s": 272.606,
+    "host_swap_in_mib": 1794.359,
+    "host_swap_out_mib": 4434.273,
+    "host_peak_gpu_vram_used_mib": 8046.184,
+    "service_peak_cgroup_memory_mib": 14580.621,
+    "service_oom_kill_count": 0,
+    "bash_start_ms_median": 3.07,
+    "bash_start_ms_p95": 4.916
+  },
+  "outcome": {
+    "preliminary": "passed",
+    "protocol_remaining_not_run": 10,
+    "development_not_run": 8,
+    "full_evaluation_deferred_for": "sustained host swap-in and close to full VRAM during preliminary trials"
+  }
+}

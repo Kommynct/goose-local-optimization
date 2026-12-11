@@ -12,7 +12,14 @@
   "commands": [
     "nix build --print-out-paths --out-link ../phase1-result .#phase1",
     "../phase1-result/bin/phase1 verify --output ../validation/integration-malformed-final.jsonl",
-    "../phase1-result/bin/phase1 dry-run --output ../validation/benchmark-dry-run-publish.jsonl"
+    "../phase1-result/bin/phase1 dry-run --output ../validation/benchmark-dry-run-publish.jsonl",
+    "nix-instantiate --parse /etc/nixos/anarchy-desktop.nix",
+    "nix eval --json 'path:/etc/nixos#nixosConfigurations.anarchy-desktop.config.services.llama-cpp.settings'",
+    "nix build --out-link work/nixos-candidate 'path:/etc/nixos#nixosConfigurations.anarchy-desktop.config.system.build.toplevel'",
+    "run0 --pipe \"$candidate/bin/switch-to-configuration\" dry-activate",
+    "run0 --pipe \"$candidate/bin/switch-to-configuration\" test",
+    "../phase1-result/bin/phase1 models",
+    "../phase1-result/bin/phase1 smoke --preliminary --timeout 150 --provenance results/local-agent-20261211/provenance.json --output ../../outputs/live-preliminary.jsonl --traces ../live-preliminary-traces"
   ],
   "offline_integration": {
     "passed": 26,
@@ -25,8 +32,11 @@
   "inventory": {
     "development": 8,
     "protocol": 12,
-    "model_runs": 0,
-    "heldout": "unmodified"
+    "model_runs": 1,
+    "heldout": "unmodified",
+    "live_preliminary_passed": 2,
+    "remaining_protocol_not_run": 10,
+    "development_not_run": 8
   },
   "preflight_endpoint": {
     "status": 200,
@@ -35,6 +45,11 @@
   "sha256": {
     "integration.jsonl": "bf36701a87563ece61b6f0544440f2bf942de8cdcb10f7b87c0778a5952fe3e3",
     "benchmark-dry-run.jsonl": "76900ca2fe08f681e07e7ace70dc413b15dfacc320fd1ed8b4a4fda3b1baa2a3",
-    "provenance.json": "211cc6bad3cb1906961626bc98fcb96b2eccbd8a785f423928b471b56a359bd9"
-  }
+    "provenance.json": "211cc6bad3cb1906961626bc98fcb96b2eccbd8a785f423928b471b56a359bd9",
+    "deferred-trials.jsonl": "7f99b8c58a0cc4b41f7600b43d0a61868870dd275a821951b9cd8e72b3bb94e7",
+    "launch-check.json": "53bb77631a13a65e729d25a65ad55c06c99bc6ec44583842e45572c56c158585",
+    "live-preliminary.jsonl": "9ffa3e67d9d11500b49a30c7cfaf7d7de44608437507186215bb7f68ed8b6a75",
+    "runtime-report.json": "6c8ee6a385e3e12a1442122e9f0143e80ad416298700548d4e6ea0221809541e"
+  },
+  "live_test_project_revision": "a1148a692bda62925eb6c00cf22861bbe92f356f"
 }

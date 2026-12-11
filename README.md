@@ -2,7 +2,7 @@
 
 **Goal:** maximize *correctly completed coding tasks per wall-clock hour* on a Ryzen 9 3900XT, Navi 23 / gfx1032 (8 GiB VRAM), and ~23 GiB usable RAM, while preserving desktop responsiveness. All application, inference and model components must have acceptable free/open-source licenses and run locally.
 
-**Status (2026-12-11):** user-verified existing NixOS llama.cpp service **active** with localhost `/health` HTTP 200 and `/v1/models` HTTP 200 returning an **empty model list**. Exact server binary version/backend and loaded Qwen4 inference remain unverified. [Sanitized service preflight](results/preflight-2026-12-11/service.json); prior [Vulkan](results/preflight-2026-12-11/vulkan.json) and [ROCm](results/preflight-2026-12-11/rocm.json) device checks passed.
+**Phase 1 status (2026-12-11):** pinned Pi and the isolated launcher build on NixOS. The existing ROCm llama.cpp service loaded the checksum-verified Unbound v1.2 IQ3_XXS and matching IQ4_NL PLE. The preliminary text and read-only tool checks passed. Sustained swap-in deferred the remaining protocol and development runs. See [Phase 1 results](results/local-agent-20261211/README.md) and [launcher commands](HARNESS.md#phase-1-on-nixos).
 
 Goose is **not a requirement**. Current provisional harness is [Pi](https://github.com/earendil-works/pi), with [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) as a low-tool-overhead challenger. [OpenCode](https://github.com/anomalyco/opencode) and [Goose](https://github.com/aaif-goose/goose) remain eligible. **Do not claim any is fastest until identical local coding-task benchmarks agree.**
 
@@ -20,6 +20,6 @@ Documents:
 - [DECISIONS.md](DECISIONS.md): accepted, rejected, and deferred choices.
 - [CODEX_TASKS.md](CODEX_TASKS.md): narrowly scoped work reserved for the local machine.
 
-**Next:** user will install chosen GGUF independently. ChatGPT focuses on selecting Unbound v1.2 precision/PLE and architecting the local FOSS coding harness, source-backed persistent memory and a trainable Titans/MIRAS-derived native adapter. Existing ROCm service already responds on localhost; stop requesting repeated device, service, model placement or binary diagnostics. When model ID is available, run a small integration/quality smoke then measure actual task throughput. Native model changes require trained memory projections and a modified Qwen4Exp forward graph, not just editing GGUF metadata.
+**Evaluation status:** the two live smoke results and the model-independent validation are recorded above. Use [BENCHMARKS.md](BENCHMARKS.md) for controlled protocol, development and held-out runs. Native model changes require trained memory projections and a modified Qwen4Exp forward graph.
 
 Research is a snapshot, not a promise of performance. Source versions, assumptions and open issues are recorded in RESEARCH.md.

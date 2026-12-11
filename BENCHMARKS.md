@@ -30,6 +30,18 @@ Use **median + p95**, variability and full raw samples. Warm and cold runs separ
 
 - **Same checkpoint, different quant:** compare Unbound GGUF v1.2 only against **nokeepai's Unbound-Strata v1.2** pack. The official `strata-engine` pack is based on stock Qwen4 and is not a fair inference-only comparison. Even same BF16 source does not guarantee quantized-model equivalence; record model revision and hash alongside quant-specific quality metrics.
 
+## New model and memory gates (2026-12-11)
+
+**Quant quality:** first control same Unbound v1.2 checkpoint/installed llama.cpp and identical tasks while changing only IQ3_XXS vs a memory-fallback IQ2_M, or a fidelity-upgrade IQ3_M if justified. Evaluate valid JSON tool outputs, code correctness and successful tasks/time; author perplexity or next-token parity is not enough. Record main and PLE hashes and whether PLE is lazy/streamed.
+
+**Harness correctness:** Pi localhost custom provider versus mini-SWE-agent v2 text-based mode. Inspect action formatting on 12 predeclared tool protocol cases (read, edit, write, bash, follow-up, malformed tool response, context overflow, multi-turn recovery); same model, context, time and tests. Pi default reserve/keepRecent exceed 8K; use explicit per-model values and document compaction frequency. Include sandbox failures in unsuccessful tasks.
+
+**Long-term memory:** freeze 10 coding-specific cross-session scenarios: prior decision recall, renamed symbol, corrected API, contradiction, explicit deletion, multiple repositories, parallel-session isolation, false source injection, stale code and continuation of a prior successful fix. Compare no memory, source-backed SQLite FTS, external trained associative memory, and native adapter **only after each exists**, at identical evidence and retrieval-token budgets. Report false positives and stale/deleted recalls, write/update/read time, memory weights/state bytes, contextual token cost and coding-task success. Public LongMemEval/LoCoMo are optional supporting diagnostics, not substitutes for coding-task tests.
+
+**Native adaptation:** include exact unmodified base model vs adapter disabled (zero-gate) to catch broken GGML integration; random untrained adapter negative control; stale/poisoned memory controls; code correctness without memory to detect catastrophic forgetting; online updates and undo/restart. Do not evaluate a random untrained adapter as if it were Titans. Track both train-time feasibility and test-time overhead.
+
+**Promotion:** no modification accepted if the native adapter makes tests fail, degrades standard code tasks, leaks facts between repos, fails explicit deletion, or reduces correctly completed coding tasks per wall time. Small-sample success is provisional, not evidence of superhuman memory.
+
 ## Controlled experiment order
 0. Backend recognition and build capability; no model download.
 1. Single selected baseline quant cold-load, CPU, then Vulkan with conservative VRAM reserve, same 8K context; proof of coherent generation and JSON tool call.

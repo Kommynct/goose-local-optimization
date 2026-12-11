@@ -1,47 +1,43 @@
-# Codex local execution queue — small, ordered, implementation-ready
+# Narrow local execution queue — updated 2026-12-11
 
-**Only execute a task when explicitly assigned.** ChatGPT performs research, comparative architecture and review. Codex does not select a backend/model/harness or expand scope. Read AGENTS and BENCHMARKS; produce reproducible source and JSON evidence. No paid compute. Nix-only dependencies; no global npm/pip or automated `curl | sh`. Preserve user's NixOS configuration.
+**Scope:** user already runs NixOS ROCm llama.cpp on localhost:11434, and will download/configure the chosen Unbound GGUF personally. **No Codex time for model search, downloads, rebuilding a second llama.cpp, CPU diagnostics, service inspection or literature review** unless actual model execution fails. ChatGPT owns research/design, task specification, benchmark scoring and GitHub research commits. Use AGENTS.md, HARNESS.md, MODEL_PLAN.md, NEURAL_MEMORY.md and BENCHMARKS.md.
 
-## Task 01 — backend enumeration COMPLETE (2026-12-11)
+## T0 — user-owned model provisioning (not Codex)
 
-User ran one combined read-only command; no Codex action needed. Mesa RADV 26.3.1 recognized RX 6650 XT, and ROCm HSA Runtime 1.18 recognized gfx1032 with KERNEL_DISPATCH; `rocminfo_exit=0`, accessible KFD/render node. Sanitized records: [Vulkan](results/preflight-2026-12-11/vulkan.json), [ROCm](results/preflight-2026-12-11/rocm.json). **Do not repeat hardware enumeration or CPU power tuning.** These are device-access results, not valid inference results.
+Chosen source family: nokeepai Unbound GGUF **v1.2** plus matching PLE. Initial IQ3_XXS with IQ4_NL PLE **only if memory-fit makes sense**; IQ2_M if constrained, IQ3_M if fidelity needs improvement and space permits. User obtains exact tag/sha, validates full SHA-256 and makes model available through existing service. No download task assigned. Report actual /v1/models ID when ready. We do not need more ROCm/VRAM enumerations now.
 
-## Task 02 — active service API CONFIRMED; exact binary/backend pending
+## T1 — Pi local provider + tool safety and 8K-context smoke (FIRST CODEX TASK, GATED ON USER'S MODEL)
 
-**Measured (user, 2026-12-11):** `llama-cpp.service` active; `/health` HTTP 200 with `status:ok`; `/v1/models` HTTP 200 with `data:[]`. Model currently **not advertised**, not necessarily absent from disk. ROCm HSA and RADV hardware checks passed separately. No actual model inference yet. Sanitized [service preflight](results/preflight-2026-12-11/service.json).
+**Exact objective:** configure a pinned MIT Pi installation under NixOS to use existing ROCm llama.cpp /v1 at 127.0.0.1:11434, with no new inference service, no cloud accounts, no model changes, no global npm/pip. Verify the installed package/source and SPDX/dependency license before use.
 
-**Unresolved:** running service executable path/llama.cpp version, HIP backend enumeration; earlier `/proc/$pid/exe` invocations returned no visible text with no exit codes, so nothing is proven about the installed executable. NixOS systemd module defines ExecStart from `cfg.package` and allows reading it through `systemctl show -P ExecStart`. Inspect without restarts/build/downloads.
+**Pinned source target:** Pi [7cf495dd7a90b837afe3ca5eaf35180f561e4b8f](https://github.com/earendil-works/pi/tree/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f) and its [models.json specification](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f/packages/coding-agent/docs/models-configuration.md), [CLI](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f/packages/coding-agent/docs/cli.md), [settings](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f/packages/coding-agent/docs/settings.md). Use nixpkgs if same needed APIs present, else pinned source derivation; no opaque installs.
 
-**Single read-only fish command; ONE clipboard output.** Runs a new *help-only* process using systemd's exact executable, captures failures and versions, does not load weights:
-```fish
-begin; printf '== active service binary ==\n'; set -l line (systemctl show -P ExecStart llama-cpp.service); set -l exe (string match -r 'path=[^ ;]+' -- "$line" | string replace -r '^path=' ''); if test -n "$exe"; and test -x "$exe"; printf 'executable=%s\n' "$exe"; printf '== installed version ==\n'; "$exe" --version; printf 'version_exit=%s\n' $status; printf '== built-in device list ==\n'; "$exe" --list-devices; printf 'devices_exit=%s\n' $status; else; printf 'service executable unresolved or inaccessible\n'; printf 'systemd_execstart=%s\n' "$line"; end; end 2>&1 | tail -n 120 | wl-copy
-```
+**Files to create on local execution only:** minimal Nix expression under nix/ if necessary, model provider JSON in isolated local Pi agent directory, task-harness invocation config, results/local-agent-YYYYMMDD/*.jsonl. Do not commit a file containing a private model location, secret or endpoint token. Reuse server; no package/systemd replacement.
 
-**Acceptance:** executable resolves to an installed Nix-store path; version and `--list-devices` outputs and statuses captured, or clear failure reason. Never publish raw `systemd_execstart` unreviewed if it ever contains private model paths/tokens; sanitize public result. No further /health or /v1/models requery needed unless service state changes.
+**Design:** custom provider local-llama, api openai-completions, baseUrl http://127.0.0.1:11434/v1, exact model ID from /v1/models. Context 8192, output budget 2048 provisional, initial model thinking/reasoning options only if template supports. Pi default tools read/bash/edit/write, no extra MCP/plugins. Override compaction reserveTokens=2048 and keepRecentTokens=3072; cacheWarming off; block remote provider traffic. Run only in disposable isolated worktree with no access to real home/credentials, no network other than required loopback model endpoint. OS sandbox verification is mandatory; UI confirmation alone is insufficient.
 
-**Next decision:** if actual installed llama.cpp release supports Qwen4Exp+PLE, select one memory-feasible model quant+PLE and plan service-accessible staging. If too old, use pinned optional build or minimally update package; do not change persistent NixOS configuration without authorization.
+**Tests:** 12 tool-protocol cases and 8 development coding tasks per BENCHMARKS; capture parsed tool calls, invalid JSON, context/compaction, tests, wall time, memory load and sandbox violations. Use documented Pi --mode json to obtain event JSONL; log nonzero failures, no debug dumps. Ensure first short no-tool question and a read-only tool question work before allowing writes.
 
-## Task 02b — optional pinned llama.cpp CPU/Vulkan build (DEFERRED)
+**Acceptance:** reproducible local-model connection, no cloud traffic, proper sandbox, at least smoke tools and deterministic tests, full JSONL outcome with errors. Quality measurement remains provisional until heldout tasks. **Rollback:** remove isolated Pi config/Nix package, scratch worktrees and task results; original llama.cpp service and GGUF unchanged.
 
-Only if the installed ROCm package is too old for Qwen4Exp/PLE, its compiled inference fails, or later controlled comparison requires another backend. `flake.nix` exists but was not built: remote GitHub source lacked `flake.lock`, so Nix could not write an updated lockfile. Generate real lock in a writable location, commit through GitHub, then validate build. Do not replace the working NixOS service without approval.
+## T2 — mini-SWE v2 text-action A/B (GATED ON T1)
 
-## Task 03 — single carefully selected model baseline (GATED; assign only after Task 01/02 review)
+**Goal:** same exact model/backend/context/sampler/tasks/limits as Pi, but use MIT mini-SWE-agent text-based model [litellm_textbased_model.py](https://github.com/SWE-agent/mini-swe-agent/blob/main/src/minisweagent/models/litellm_textbased_model.py) and [mini_textbased.yaml](https://github.com/SWE-agent/mini-swe-agent/blob/main/src/minisweagent/config/mini_textbased.yaml). The default v2 model uses tool-call schema and is a separate comparator; avoid mixing.
 
-**Goal:** if the installed ROCm service supports Qwen4Exp/PLE, use it for one selected Apache-2.0 quant+matching PLE and safe text/tool-call smoke. Verify DynamicUser access to GGUF location before loading; no new engine unless needed. Do not download additional model families or vision/projector/MTP until need is proven. ChatGPT chooses exact HF repo, revision, file list, SHA-256, quant and total byte budget **before** Codex runs task.
+**Files:** isolated Nix source/package only if unavailable through nixpkgs, config and redacted results/harness-YYYYMMDD/*.jsonl. Run same OS sandbox; compare successful coding tasks per end-to-end wall time and tool formatting errors, no random extra models or cloud use. **Acceptance:** paired outcomes with valid baseline and failure reasons. **Rollback:** remove isolated runner; no service changes.
 
-**Files:** `nix/` runtime profile only if needed; `results/local-model-YYYYMMDD/*` redacted JSONL and concise summary. Start 8K context and conservative VRAM reserve, keep browser active; fall back to CPU if Vulkan fails. Capture physical RAM, VRAM, major faults, swap in/out, TTFT, prompt/decode tok/s, Qwen4 chat-format tool-call JSON, tool-call parse success. Test lazy PLE auto and off only if both load without memory pressure.
+## T3 — source-backed persistent FTS memory (GATED ON A/B TASK RESULTS)
 
-**Acceptance:** 3 repeatable short responses and 3 structured tool-call messages with no corruption/hang or sustained swapping. Set `--cache-ram` to an explicit small cap (or 0 under memory pressure), record actual RAM use; `--lazy-mode auto` initially. Failing fit/perf is valid evidence and should stop task. **Rollback:** stop process, remove task-only binaries/config, retain or delete downloaded model per user instruction; no permanent services. Do not claim multi-hour benchmark from a smoke.
+**Goal:** project-scoped SQLite FTS5 with provenance, revision scope, evidence-linked decisions, update/supersede/delete and forgetting; read-only retrieval first, approved writes only after tests. No neural-memory claims. **Files:** focused extension/runner under memory/ only after appropriate Pi/mini APIs verified; deterministic fixture and schema tests under tests/; results/memory-*.jsonl. **Acceptance:** all 10 frozen cross-session fixture tests pass on data correctness with no cross-repo leakage, and no negative coding throughput effect. **Rollback:** remove extension and its isolated SQLite DB; model unchanged.
 
-## Task 04 — matched FOSS harness A/B (GATED; after model baseline)
+## T4 — actual Titans/MIRAS-inspired external trainable memory (RESEARCH GATE)
 
-**Goal:** Pi vs mini-SWE-agent at identical local inference backend/model/sampler/context/desktop workload; optional OpenCode/Goose only after two baselines are evaluated. Pin harness revisions when assigned. Pi provides llama router integration and native tools; mini-SWE has bash-only action interface. Restrict action scope to throwaway worktrees with network disabled for task execution.
+Only after T3 baseline: train small external online associative memory with learned encoder/query/value projection, update rule and retention. Prove weights change at test time and persist reproducibly. Match source evidence and token budget against FTS5. **No Codex literature review.** Promotion requires better heldout coding-task throughput and controlled false/stale memory recall. No Qwen4 weight modification in this stage.
 
-**Files:** small Nix package configs if needed; test harness wrappers only to normalize the same fixtures, `results/harness-YYYYMMDD/` JSONL. Never alter unmodified user repos.
+## T5 — true native Qwen4Exp neural adapter (RESEARCH GATE)
 
-**Method:** BENCHMARKS development tasks then untouched holdout; capture turn counts, prompt sizes, elapsed, tool format errors, patch success and hidden checks. Same inference service shared, sequential paired runs and randomized order; control different tool schemas by reporting actual tokens and calls. **Pi must override default reserveTokens=16384, keepRecentTokens=20000 at 8K/16K context** (candidate 8K=2048/3072; 16K=4096/6144), disable cache warming initially and count compactions. Block external network egress.
+After a trainable external prototype and feasible gradient/representation evidence: implement tiny gated memory-read proof and zero-gate equivalence against the unmodified Qwen4Exp model. Only then plan actual Qwen4 loader/GGML graph/HIP kernel changes, trained native weights and sidecar GGUF/state checkpoint schema. No full Qwen4 backprop or GGUF rewrite until training compute, model correctness and independent reserves justify it. **A user request for native memory is captured as a goal, not falsely reported as delivered.**
 
-**Acceptance:** credible completed-tasks/time comparison and failures with reproducible environment; recommendation reviewed by ChatGPT, not selected by Codex. **Rollback:** delete temporary worktrees and installed isolated binaries.
+## Source build fallback
 
-## Later tasks (not authorized yet)
-Existing MoE cache autotune and PLE I/O sweep; MTP vs n-gram; bounded tool outputs; SQLite FTS5 project memory; independent holdout test. New kernels, quant converter, HIP patching and native neural memory require additional evidence and separate precise tasks.
+The pre-authored flake.nix CPU/Vulkan package has **never built**; first remote try failed before compile because remote flake lacks flake.lock. Keep as a fallback only if installed ROCm package lacks required Qwen4Exp/PLE functionality, or controlled backend comparison later justifies the cost. Do not ask user for repeated diagnostics.

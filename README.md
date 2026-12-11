@@ -9,6 +9,9 @@ Goose is **not a requirement**. Current provisional harness is [Pi](https://gith
 **Primary baseline:** reuse user-configured NixOS `services.llama-cpp` with `package=pkgs.llama-cpp-rocm`, `host=127.0.0.1`, `port=11434`, `ctx-size=8192`, `n-gpu-layers=-1`, and no uncommented `model` in the supplied snippet. Verify the running binary and model list first. [`flake.nix`](flake.nix) CPU/Vulkan builds remain optional comparison/fallback, **not** immediate prerequisites. If benchmarking Strata, compare [Unbound-Strata v1.2](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-Strata) with [Unbound-GGUF v1.2](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF), not a stock checkpoint.
 
 Documents:
+- [MODEL_PLAN.md](MODEL_PLAN.md): **exact GGUF release, memory-fit quant candidates, modification architecture and training gates**.
+- [HARNESS.md](HARNESS.md): verified Pi/mini-SWE interfaces, localhost provider, compaction and sandbox.
+- [NEURAL_MEMORY.md](NEURAL_MEMORY.md): genuine Titans/MIRAS neural-memory design, training requirements, native Qwen4Exp modifications and evaluation.
 - [AGENTS.md](AGENTS.md): change discipline and FOSS policy.
 - [HARDWARE.md](HARDWARE.md): user-verified machine facts and outstanding checks.
 - [RESEARCH.md](RESEARCH.md): source-backed compatibility and candidate techniques.
@@ -17,6 +20,6 @@ Documents:
 - [DECISIONS.md](DECISIONS.md): accepted, rejected, and deferred choices.
 - [CODEX_TASKS.md](CODEX_TASKS.md): narrowly scoped work reserved for the local machine.
 
-**Next:** inspect the executable specified by `systemctl show -P ExecStart` and query that store binary's `--version` / `--list-devices` with per-command exit codes. Earlier `/proc/<pid>/exe` invocations printed nothing; do not repeat the already-successful health/model endpoint checks. Do not build another engine, start a competing server or download weights until Qwen4 support is established.
+**Next:** user will install chosen GGUF independently. ChatGPT focuses on selecting Unbound v1.2 precision/PLE and architecting the local FOSS coding harness, source-backed persistent memory and a trainable Titans/MIRAS-derived native adapter. Existing ROCm service already responds on localhost; stop requesting repeated device, service, model placement or binary diagnostics. When model ID is available, run a small integration/quality smoke then measure actual task throughput. Native model changes require trained memory projections and a modified Qwen4Exp forward graph, not just editing GGUF metadata.
 
 Research is a snapshot, not a promise of performance. Source versions, assumptions and open issues are recorded in RESEARCH.md.

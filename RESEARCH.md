@@ -2,6 +2,16 @@
 
 Labels: **SOURCE** = inspected upstream file or official card; **VENDOR** = unreplicated author benchmark/claim; **UNKNOWN** = requires local verification. The date and commit pins below are essential; update this document as upstream changes.
 
+## Research direction updated on 2026-12-11
+
+User manages GGUF download and NixOS model path. The remaining mandate is **agent harness efficiency, model revision/quant selection, context management, persistent memory and genuine native neural memory**, not repeated system setup. See [MODEL_PLAN](MODEL_PLAN.md), [HARNESS](HARNESS.md) and [NEURAL_MEMORY](NEURAL_MEMORY.md) for source-backed designs.
+
+**Selected source-family target:** Unbound GGUF **v1.2** (author announced Dec 9, 2026), with IQ3_XXS main and matching IQ4_NL PLE as a *provisional* standard quant for the first quality-gated fit test; IQ2_M fallback if fit fails; IQ3_M or IQ4_XS if fit allows and higher fidelity is needed. No actual inference/quality data, and no claim v1.2 beats stock Qwen4 on coding tasks. The author card reports v1.2 and publishes the split + MTP layout [here](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-GGUF). Full per-file SHA and immutable tag commit must be verified at the exact revision the user downloads; **public web snippets for MANIFEST.tsv can be stale**. The overall ~26.00 GiB IQ3_XXS+PLE disk size is not resident RAM.
+
+**Model modification correction:** Titans is a trained online neural-memory architecture; MIRAS is a general framework, not a plugin. Source reading of [llama.cpp model architecture guide](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/docs/development/HOWTO-add-model.md) confirms that real native Qwen4 integration needs converter/schema, graph and backend support. Prefer sidecar learned adapter plus per-project mutable state so immutable GGUF remains reproducible; consider fused GGUF later. Full-base gradient training with 8 GiB GPU is not assumed feasible. [Titans](https://proceedings.neurips.cc/paper_files/paper/2025/hash/a4ca07aa108036f80cbb5b82285fd4b1-Abstract-Conference.html); [MIRAS](https://arxiv.org/abs/2504.13173).
+
+**Harness correction:** Pi's built-in llama.cpp router uses separate router service, but a custom **openai-completions** provider can connect directly to NixOS localhost 11434/v1 ([Pi models](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f/packages/coding-agent/docs/models.md)). mini-SWE-agent v2 default tool mode includes native bash tool-call schema; its dedicated [text-based model](https://github.com/SWE-agent/mini-swe-agent/blob/main/src/minisweagent/models/litellm_textbased_model.py) avoids native function calling and is the fallback comparator. Neither has been tested with the target model on this user's GPU. Pi's own [security guide](https://github.com/earendil-works/pi/blob/7cf495dd7a90b837afe3ca5eaf35180f561e4b8f/packages/coding-agent/docs/security.md) warns project trust and tool approval are not OS sandboxing.
+
 ## Source snapshot
 
 | Source | Revision / authority |

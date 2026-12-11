@@ -1,5 +1,9 @@
 # Provisional local FOSS architecture
 
+## Scope and explicit native-memory objective
+
+The user will install and select GGUF weights independently. This project owns quantization/revision research and **genuine neural-model modification research**, in addition to a fast local coding harness. Source-specific documents: [MODEL_PLAN](MODEL_PLAN.md) (v1.2 quant and GGUF), [HARNESS](HARNESS.md) (local model provider and security), [NEURAL_MEMORY](NEURAL_MEMORY.md) (memory tiers, training and native Qwen4Exp sidecar adapter). The immutable original GGUF, trainable adapter and per-project mutable memory state are separate artifacts; a fused derived model is deferred until trained and validated.
+
 ## Selection rule
 The repository name is historical. Choose model + backend + harness jointly by **successful coding work/time**; do not lock Goose in. No cloud APIs, hosted accounts or closed acceleration executables. All code sourced and pinned; ensure model weight license and NOTICE compliance.
 
@@ -12,7 +16,9 @@ terminal / Hyprland -> Pi coding-agent (MIT; provisional)
                     -> installed ROCm/HIP package (runtime to verify)
                     -> src worktree and test runner (restricted permissions)
                     -> per-task JSONL traces + summaries (redacted)
-                    -> SQLite FTS project-scoped memory (only if baseline shows gain)
+                    -> SQLite FTS source-backed memory baseline
+                    -> optional trained online associative-memory sidecar
+                    -> optional future native Qwen4Exp memory adapter (trained, benchmarked)
 ```
 
 Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited model search/download. Use separate saved configuration profiles and controlled server lifecycle. User already has `services.llama-cpp` configured with `pkgs.llama-cpp-rocm` at localhost port 11434, context 8192 and GPU layers -1 (auto). Check service health/executable/models **before building a duplicate**. The pinned CPU/Vulkan flake is optional. User has established RADV and ROCm HSA enumeration, but has not demonstrated a model inference run. Source-build Strata is an additional backend with an **Unbound v1.2 matching pack**, not the stock Strata checkpoint. Do not rely on an opaque vendor Strata binary if provenance/source and dependency license cannot be audited.

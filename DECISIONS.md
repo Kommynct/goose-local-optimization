@@ -25,6 +25,12 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 
 | D19 | **API confirmed, model absent from list** | Reuse healthy existing service; determine actual executable version and ROCm devices before loading any model or trying another build. | User runtime: systemd active, /health HTTP 200, /v1/models HTTP 200 with `data:[]`; prior /proc executable calls blank without exit codes. |
 
+| D20 | **Accepted scope** | User owns local GGUF download and installation. Stop repeated backend/service diagnostics; ChatGPT designs model selection/modification and agent layer. | User correction 2026-12-11. Local service already healthy with no model advertised at last check. |
+| D21 | **Provisional exact release** | Use author's Unbound **v1.2** GGUF and matching PLE. IQ3_XXS first standard fit/quality trial; IQ2_M fallback, IQ3_M higher-fidelity candidate if headroom. | Author GGUF card; ~26 GiB disk total for IQ3_XXS+IQ4_NL PLE, likely requires streaming. Not locally benchmarked. |
+| D22 | **Actual model modification objective** | Research a **trained online neural-memory** adapter inside Qwen4Exp. Original GGUF remains immutable until modification is trained and validated; separate sidecar/runtime state first. | Titans/MIRAS primary papers and llama.cpp graph/architecture guide. Full 56B gradient training infeasible to assume on 8 GiB GPU. |
+| D23 | **Harness protocol** | Start Pi with **custom OpenAI-completions** provider to existing 127.0.0.1:11434/v1; mini-SWE-agent v2 dedicated *text-based* bash model is fallback if native tool calls fail. | Verified Pi models docs and mini-SWE source. Pi special router is not required. |
+| D24 | **Security gate** | Scratch/sandboxed working directories and restricted OS permissions are necessary for untrusted agent shell commands. Permission prompts and regex filters alone do not isolate the host. | Pi upstream security docs. |
+
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.
 - Counting extra-high swap usage alone as proof of active thrash.

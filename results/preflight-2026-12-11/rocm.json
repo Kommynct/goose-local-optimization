@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-11",
+  "provenance": "user-pasted combined KFD, render node and rocminfo output; stripped identifying UUIDs and user groups",
+  "device_access": {
+    "kfd_exists": true,
+    "kfd_accessible": true,
+    "render_node_exists": true,
+    "render_node_accessible": true
+  },
+  "hsa": {
+    "runtime_version": "1.18",
+    "runtime_ext_version": "1.15",
+    "rock_kernel_loaded": true,
+    "rocminfo_exit": 0,
+    "gpu_agent": "gfx1032",
+    "gpu_marketing_name": "AMD Radeon RX 6650 XT",
+    "gpu_vendor": "AMD",
+    "gpu_device_id": "0x73ef",
+    "gpu_type": "GPU",
+    "gpu_features": [
+      "KERNEL_DISPATCH",
+      "Fast F16 Operation"
+    ],
+    "wavefront_size": 32,
+    "compute_units": 32,
+    "gpu_global_pool_kb": 8372224,
+    "cpu_global_pool_kb": 24507300,
+    "coherent_host_access": false
+  },
+  "conclusions": {
+    "rocm_hsa_enumeration": "pass",
+    "hsa_kernel_dispatch_capability": "advertised",
+    "compiled_hip_kernel": "untested",
+    "llama_cpp_rocm_backend": "untested",
+    "strata_q4lite_rocm_backend": "untested",
+    "inference_performance": "not_measured"
+  },
+  "note": "Device access is confirmed, but actual HIP kernels and math libraries are not validated."
+}

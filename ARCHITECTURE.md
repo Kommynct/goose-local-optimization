@@ -15,7 +15,7 @@ terminal / Hyprland -> Pi coding-agent (MIT; provisional)
                     -> SQLite FTS project-scoped memory (only if baseline shows gain)
 ```
 
-Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited model search/download. Use separate saved configuration profiles and controlled server lifecycle. Maintain distinct CPU-only and Vulkan builds. ROCm/HIP and source-build Strata are comparative backends gated by gfx1032 support and model-quality tests. Do not rely on a vendor Strata binary if its provenance/source and dependency license cannot be audited.
+Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited model search/download. Use separate saved configuration profiles and controlled server lifecycle. Pinned source Nix CPU/Vulkan outputs are in [`flake.nix`](flake.nix). User has now proven **both RADV enumeration and ROCm HSA dispatch capability** on gfx1032; neither compiled inference backend has been tested. ROCm/HIP becomes the second actual GPU-backend comparator after Vulkan. Source-build Strata is an additional backend with an **Unbound v1.2 matching pack**, not the stock Strata checkpoint. Do not rely on an opaque vendor Strata binary if provenance/source and dependency license cannot be audited.
 
 **Harness comparator:** mini-SWE-agent (MIT), minimal bash-only, to test whether model format/tool-call failures dominate. OpenCode (MIT) and Goose (Apache-2.0) are follow-on comparator candidates, not required dependencies. Keep one model/backend/settings constant across harness trials. Aider (Apache-2.0) remains optional, with repo-map/edit semantics to test if needed.
 
@@ -27,7 +27,7 @@ Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited
 
 **Pi defaults must be overridden before small-context harness trials:** the source default reserve (16,384) and kept history (20,000) cannot be used unchanged at 8K/16K model contexts. Per-model `compaction.modelOverrides` initial hypotheses: for 8192 context reserve 2048 / keep 3072; for 16384 reserve 4096 / keep 6144; for 32768 reserve 6144 / keep 12288. Verify model-advertised context and output budget, record compaction count and failures. Compare an explicitly fixed profile against a no-compaction profile, not invalid defaults. Disable cache-warming background behavior initially to avoid extra inference. Pi's built-in model catalog may overlay online metadata: tests must block external provider/network egress.
 
-**Strata path:** normal gfx1032 HIP build only. The specialized `STRATA_RDNA23=1` path is source-guarded for gfx1031 RX 6700 XT and gfx1100 RX 7900 XT and rejects gfx1032. Test its Qwen4 `--ple-io` disk/RAM choices only if source-built support and FOSS audit succeed; no custom PLE cache until that experiment.
+**Strata path:** normal gfx1032 HIP build only. Use **[nokeepai/Qwen4-35B-A3B-Unbound-Strata v1.2](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-Strata)** to hold model parent checkpoint fixed vs Unbound GGUF (still compare quantization loss explicitly). The specialized `STRATA_RDNA23=1` path is source-guarded for gfx1031 RX 6700 XT and gfx1100 RX 7900 XT and rejects gfx1032. Test its Qwen4 `--ple-io` disk/RAM choices only if source-built support and FOSS audit succeed; no custom PLE cache until that experiment.
 
 ## Inference strategy
 

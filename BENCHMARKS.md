@@ -25,8 +25,10 @@ Use **median + p95**, variability and full raw samples. Warm and cold runs separ
 - **Hardware provenance:** RADV RX 6650 XT visibility confirmed by user; no inference speed measured. Log the actual llama.cpp `--list-devices` output and selected `--device` identifier, refuse llvmpipe as GPU.
 - **Runtime memory:** llama.cpp advertises `--cache-ram` ceiling of 8192 MiB by default. Explicitly cap or disable it in the initial low-memory configuration; measure prompt cache reuse and resident memory when raising it. Do not interpret configured capacity as allocated RSS.
 - **Pi context mismatch:** at 8K or 16K context, do not use the upstream compaction reserve=16K and keepRecent=20K defaults. Tune per-model conservative values and count actual compaction calls. Compare both fixed and disabled settings with reproducible workloads.
-- **ROCm:** empty clipboard is inconclusive. Require command exit, KFD device access and successful model kernel run before promoting HIP. AMD's support matrix must be interpreted for **Linux**, not Windows.
+- **ROCm:** user confirmed `/dev/kfd`, render node and `rocminfo` exit 0 with HSA GPU agent `gfx1032/KERNEL_DISPATCH`. HIP kernel **execution and inference correctness remain unproven**; benchmark a source-built HIP configuration only after toolchain/architecture audit. The prior empty clipboard has been superseded.
 - **Data hygiene:** user-provided device identity and nonunique driver versions may be committed. Do not commit device UUIDs, usernames, group membership, host paths, kernel logs or full process lists.
+
+- **Same checkpoint, different quant:** compare Unbound GGUF v1.2 only against **nokeepai's Unbound-Strata v1.2** pack. The official `strata-engine` pack is based on stock Qwen4 and is not a fair inference-only comparison. Even same BF16 source does not guarantee quantized-model equivalence; record model revision and hash alongside quant-specific quality metrics.
 
 ## Controlled experiment order
 0. Backend recognition and build capability; no model download.

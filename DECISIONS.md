@@ -6,9 +6,9 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 |---|---|---|---|
 | D01 | **Accepted constraint** | Entire selected stack must be local and FOSS, including harness, engine, model weights and required plugins. No cloud/paid inference. | User requirement. Current candidates list MIT/Apache-2.0 license. Re-audit dependency binaries before install. |
 | D02 | **Revised** | Goose is **not mandatory**. Pi (MIT) is provisional primary harness; mini-SWE-agent (MIT) bash-only challenger. OpenCode (MIT), Goose (Apache-2.0), Aider (Apache-2.0) remain eligible. | Pi direct llama.cpp integration/Nix build; mini-SWE simple actions. No actual local matched benchmark yet; winner must be measured. |
-| D03 | **Accepted first baseline** | llama.cpp pinned at d317870 (CPU then Vulkan), use upstream capabilities instead of writing a new MoE engine. | Current Qwen4Exp, PLE lazy, MoE cache, MTP implementation in source; hardware supports no proven backend yet. |
-| D04 | **Deferred pending data** | ROCm/HIP until KFD/rocminfo exit status and a working compiled kernel; Vulkan is primary first GPU baseline. | Empty clipboard is inconclusive; Linux TheRock target matrix lists gfx1032 but user runtime untested. |
-| D05 | **Provisional alternative** | Compare Strata Compact against llama.cpp GGUF only if FOSS/runtime audit passes and the Qwen quant passes held-out task-quality gate. | Strata Compact 11.49 GB **plus** 11.52 GB PLE; vendor reported 89.3% next-token parity, not proof of coding parity. |
+| D03 | **Accepted first baseline** | llama.cpp pinned at d317870 (CPU/Vulkan Nix build definition committed); use upstream capabilities rather than writing MoE engine. | RADV device visible; compiled inference not yet tested. Nix derivation **unbuilt** until local run. |
+| D04 | **Preflight complete, inference unverified** | Evaluate HIP next to Vulkan, but don't assume performance advantage until an actual compiled HIP llama.cpp/Strata kernel runs. | `rocminfo` exit 0, HSA runtime 1.18, gfx1032 `KERNEL_DISPATCH`, accessible KFD/render node. No model result. |
+| D05 | **Provisional alternative** | Compare **nokeepai Unbound-Strata v1.2 Compact** against Unbound-GGUF v1.2; NEVER use stock Strata as an equivalent Unbound checkpoint. | Author-published separate Unbound-Strata Apache-2.0 repo, 11.49 GB Compact + 11.52 GB mandatory PLE. Same BF16 parent but distinct quant, untested coding quality. |
 | D06 | **Deferred** | Do not pick a Qwen GGUF quant or download several quants now. | Even published IQ2_M is 23.77 GiB disk model; viable host+VRAM residency and quality untested. |
 | D07 | **Accepted approach** | Use existing `--lazy-mode`, CPU-MoE/cache, and model MTP as experiment candidates; no custom optimization before profiling. | Verified llama.cpp source and CLI. GPU in-graph caching feature is CUDA-centric; avoid assuming parity. |
 | D08 | **Accepted design** | Persistent memory starts with project-scoped indexed retrieval and explicit provenance, deletion/contradiction support; baseline without memory required. | Goose built-in memory inserts all saved records into prompts; retrieval should minimize token and false-recall cost. |
@@ -18,6 +18,8 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 | D12 | **Verified hardware** | Mesa RADV Vulkan RX 6650 XT is enumerated; do not rerun basic detection. Use `--list-devices` and explicit GPU selection after a llama.cpp build. | User `vulkaninfo --summary`: API 1.4.363, Mesa 26.3.1, 1002:73ef; llvmpipe is CPU fallback. No inference run yet. |
 | D13 | **Excluded optimization** | Never enable Strata `STRATA_RDNA23=1` on gfx1032. Ordinary Strata HIP remains a possible comparison. | Verified device guard in `engine/src/q4lite/q4_rdna23.cu` rejects gfx1032. |
 | D14 | **Baseline guardrail** | Explicit bounded llama.cpp RAM prompt cache and adjusted Pi compaction reserve/keepRecent before 8K/16K benchmarks. | Current llama.cpp defaults cache cap 8192 MiB; Pi reserve 16,384 and keepRecent 20,000 are incompatible with small context. |
+| D15 | **Verified hardware** | ROCm HSA preflight passed on gfx1032; no more KFD or rocminfo diagnostics unless regression. | User output: exit 0, ROCk loaded, kernel dispatch supported, 32 CU, wavefront 32, HSA runtime 1.18. |
+| D16 | **Accepted implementation scope** | Initial minimal `flake.nix` reuses pinned upstream llama.cpp Nix package, exposes CPU+Vulkan headless builds. No model download, no opaque installer. | Upstream package verified at d317870 and nixpkgs f13cc. Flake not yet evaluated/built; lock not yet generated. |
 
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.
@@ -29,4 +31,4 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 - Selecting FOSS by source-publicity alone without checking license and linked runtime artifacts.
 
 ## Open for decision after first local results
-Vulkan vs HIP support and overall speed on gfx1032; choice of weight quantization/Strata pack; acceptable context; whether native tool calls or bash-only succeed more; how much memory to reserve for desktop; whether indexed memory beats context compaction. No local measurement yet.
+Vulkan vs HIP **compiled inference performance** on gfx1032 (both have detected GPU); Unbound v1.2 GGUF vs Unbound-Strata v1.2 quant fidelity and residency; acceptable context; native tool-call vs bash-only success; desktop memory reserve; indexed memory vs compaction. No model benchmark yet.

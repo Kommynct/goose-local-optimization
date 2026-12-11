@@ -2,29 +2,27 @@
 
 **Only execute a task when explicitly assigned.** ChatGPT performs research, comparative architecture and review. Codex does not select a backend/model/harness or expand scope. Read AGENTS and BENCHMARKS; produce reproducible source and JSON evidence. No paid compute. Nix-only dependencies; no global npm/pip or automated `curl | sh`. Preserve user's NixOS configuration.
 
-## Task 01 — read-only backend capability and FOSS audit (FIRST; no model download)
+## Task 01 — backend enumeration COMPLETE (2026-12-11)
 
-**Goal:** **Vulkan enumeration already confirmed** (RADV RX 6650 XT; sanitized output in `results/preflight-2026-12-11/vulkan.json`). Determine only HIP/KFD device access, `rocminfo` exit status, and FOSS-build requirements. No CPU boost retest, Vulkan re-enumeration, model inference or local system changes.
-
-**Upstream sources:** llama.cpp `d3178706c44cca43ac5f4c37b60715f9aa254938`; Strata `7db50583baa0cb355bcb156cd51651260c771546` and issue #5261. Read their build docs and LICENSE.
-
-**Files:** new `results/local-preflight-YYYYMMDD/backend.json` plus `README.md` (sanitized). No application-source changes.
-
-**Approach:** inspect existing pinned nixpkgs and user-provided Vulkan evidence. Read-only KFD `/dev/kfd` permissions, `/dev/dri` render node presence and HIP/ROCm tool execution with exact exit status; a previous clipboard captured **nothing** for rocminfo, so do not assume failure or success. Investigate kernel/ICD/build target and dependency licenses. Verify current Strata RX6000 package declares gfx1032 if contemplating a separate source build. No model download, no kernel/driver changes or benchmarks invented. **All user diagnostics must be one combined fish-compatible one-liner ending `| wl-copy`; ask for just one pasted output.**
-
-**Acceptance:** `cpu: available`, `vulkan: enumerated (RADV, but inference untested)`, `hip: yes|no|unknown`, relevant exit code, KFD status, Strata package evidence, failure reason and source/driver versions. All commands read-only; redacted environment and minimal file paths. **Rollback:** remove preflight result only; no system changes. **Stop:** any command requires administrator/root changes, fetching a non-FOSS component, or unsupported architecture bypass.
+User ran one combined read-only command; no Codex action needed. Mesa RADV 26.3.1 recognized RX 6650 XT, and ROCm HSA Runtime 1.18 recognized gfx1032 with KERNEL_DISPATCH; `rocminfo_exit=0`, accessible KFD/render node. Sanitized records: [Vulkan](results/preflight-2026-12-11/vulkan.json), [ROCm](results/preflight-2026-12-11/rocm.json). **Do not repeat hardware enumeration or CPU power tuning.** These are device-access results, not valid inference results.
 
 ## Task 02 — reproducible minimal llama.cpp CPU + Vulkan builds (after Task 01)
 
-**Goal:** build and smoke test two exact-source llama.cpp binaries; **do not download a model** yet.
+**Goal:** execute the minimal pinned llama.cpp Nix Vulkan build already authored by ChatGPT, inspect usable backend devices, and later verify CPU fallback. **Do not download a model** yet. No Codex coding work is required for initial build attempt.
 
 **Version:** `ggml-org/llama.cpp@d3178706c44cca43ac5f4c37b60715f9aa254938`. Pin nixpkgs revision in `flake.lock` and fetch hash; do not substitute `latest`. Nixpkgs [llama-cpp derivation](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ll/llama-cpp/package.nix) already contains CPU-all-variants and Vulkan support; use nixpkgs package override where compatible, or minimal pinned-source derivation if the packaged tag lacks Qwen4 features.
 
-**Files:** `flake.nix`, `flake.lock`, `nix/llama.nix` only if required, `results/local-preflight-YYYYMMDD/builds.json`. No system module edits. Build two independent outputs (CPU-only and `GGML_VULKAN=ON`) without debug log spam; do not build HIP in this task. Prefer pinned nixpkgs CMake, Ninja and Vulkan toolchain; verify exact CMake options in `docs/build.md`.
+**Files:** [`flake.nix`](flake.nix) is now pre-authored from the pinned upstream source package. Source revisions are embedded; `flake.lock` and NAR hashes are not yet generated because this agent cannot execute Nix. If evaluation succeeds, commit Nix-generated `flake.lock` in a follow-up; never invent its contents. Sanitized build results go in `results/local-preflight-YYYYMMDD/builds.json`. No system module edits. Initial run builds Vulkan only; CPU fallback follows. HIP build is **separate** to keep failure diagnosis and compilation costs controlled.
 
-**Commands expected after implementation:** `nix build .#llama-cpu`, `nix build .#llama-vulkan`, `nix flake check`, built `llama-server --help` and `--list-devices` (adjust only if pinned upstream CLI proves different); capture exact commands and exit codes. These targets are an API to **implement in this task**, not claims they already exist.
+**First user-run smoke (one combined fish command, clipboard):**
 
-**Acceptance:** both builds succeed; `llama-server --list-devices` identifies RX 6650 XT Vulkan rather than software llvmpipe and `--device` option is pinned to its *llama.cpp device name* (not Vulkan GPU index); CPU fallback runs; binary `--version`/help identifies source; build tree reproducible; no model bytes downloaded. FOSS dependency licenses documented. **Rollback:** revert single build commit, delete generated Nix store GC roots if any; leave NixOS config untouched. **Output:** source/build commit SHAs and machine-readable build manifests with duration, compiler, flags, target, backend inventory and errors.
+```fish
+begin; printf '== pinned Vulkan llama.cpp build/device list ==\n'; nix -L shell 'github:Kommynct/goose-local-optimization#llama-vulkan' -c llama-server --list-devices; set -l rc $status; printf 'llama_vulkan_exit=%s\n' $rc; end 2>&1 | wl-copy
+```
+
+This builds the GitHub-pinned source as necessary without downloading model weights or installing system packages. If it fails, capture stderr/exit and fix `flake.nix` in ChatGPT+GitHub; don't repeat costly build without change. If it succeeds, obtain Nix-generated lockfile and CPU fallback output next, then optionally HIP. No background process or persistent service starts.
+
+**Acceptance:** first Vulkan build succeeds and `llama-server --list-devices` reports hardware RADV RX 6650 XT rather than llvmpipe, with actual llama.cpp device name; then CPU fallback builds in separate run. Check versions and dependency source. Input URLs are pinned to full Git SHAs; complete lockfile integrity pending Nix generation. No model bytes downloaded. FOSS dependency licenses documented. **Rollback:** revert single build commit, delete generated Nix store GC roots if any; leave NixOS config untouched. **Output:** source/build commit SHAs and machine-readable build manifests with duration, compiler, flags, target, backend inventory and errors.
 
 ## Task 03 — single carefully selected model baseline (GATED; assign only after Task 01/02 review)
 
@@ -47,7 +45,7 @@
 ## Later tasks (not authorized yet)
 Existing MoE cache autotune and PLE I/O sweep; MTP vs n-gram; bounded tool outputs; SQLite FTS5 project memory; independent holdout test. New kernels, quant converter, HIP patching and native neural memory require additional evidence and separate precise tasks.
 
-## First manual command when Task 01 is delegated
+## Earlier preflight command (COMPLETE, not to repeat)
 Vulkan already detected; **do not re-run**. User requests **one combined command**, one clipboard output. Candidate (fish; do not upload personal group names to GitHub):
 
 ```fish

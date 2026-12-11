@@ -269,6 +269,7 @@ def trial_command(api, args, task_set, cases):
     provenance.setdefault("config", {}).update(reasoning_effort=args.effort,
                                                 temperature=args.temperature,
                                                 poll=args.poll, idle_seconds=args.idle_seconds,
+                                                fit_target_mib=args.vram_reserve,
                                                 spec=args.speculation, warmup=not args.no_warmup,
                                                 backend_lifetime="session")
     if args.seed is not None:
@@ -538,7 +539,8 @@ with socketserver.UnixStreamServer(sys.argv[sys.argv.index("--host") + 1], Handl
     fake.chmod(0o700)
     model = root / "fixture.gguf"
     model.touch()
-    args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, speculation="none", no_warmup=False)
+    args = SimpleNamespace(gguf=model, poll=0, idle_seconds=120, vram_reserve=2048,
+                           speculation="none", no_warmup=False)
     checks = {}
     with patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(root), "PHASE1_LLAMA": str(fake)}), \
             patch("backend.STARTUP_TIMEOUT", 5):

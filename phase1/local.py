@@ -18,7 +18,7 @@ import time
 import threading
 
 sys.path.insert(0, str(Path(__file__).parent))
-from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, Unavailable, connection,
+from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, DEFAULT_VRAM_RESERVE, Unavailable, connection,
                      managed_backend, runtime_directory)
 from trials import verify, smoke, benchmark, dry_run
 
@@ -431,6 +431,8 @@ def main():
         temperature = getattr(args, "temperature", DEFAULT_TEMPERATURE)
         if not 0 <= temperature <= 2:
             raise ValueError("--temperature must be between 0 and 2")
+        if getattr(args, "vram_reserve", DEFAULT_VRAM_RESERVE) < 0:
+            raise ValueError("--vram-reserve must be nonnegative")
         if args.command == "launch":
             return launch(args)
         if args.command == "models":
@@ -462,6 +464,8 @@ def inference_options(parser):
     parser.add_argument("--idle-seconds", type=int, default=DEFAULT_IDLE_SECONDS,
                         help="Unload model after this many idle seconds while Pi is open")
     parser.add_argument("--poll", type=int, choices=range(0, 101), metavar="0..100", default=DEFAULT_POLL)
+    parser.add_argument("--vram-reserve", type=int, metavar="MIB", default=DEFAULT_VRAM_RESERVE,
+                        help="Target GPU memory margin in MiB (default: %(default)s)")
     parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"), default="none")
     parser.add_argument("--no-warmup", action="store_true", help="Skip llama.cpp's startup warmup")
 

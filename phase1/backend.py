@@ -17,6 +17,7 @@ import time
 DEFAULT_GGUF = Path("/var/lib/pi-local/models/Qwen4-35B-A3B-Unbound-IQ3_XXS-00001-of-00002.gguf")
 DEFAULT_IDLE_SECONDS = 120
 DEFAULT_POLL = 0
+DEFAULT_VRAM_RESERVE = 2048
 STARTUP_TIMEOUT = 180
 
 
@@ -87,7 +88,7 @@ def backend_flags(args, endpoint):
     flags = [
         os.environ["PHASE1_LLAMA"], "--model", str(model), "--host", str(endpoint),
         "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
-        "--fit-target", "2048", "--lazy-mode", "auto", "--cache-ram", "256",
+        "--fit-target", str(args.vram_reserve), "--lazy-mode", "auto", "--cache-ram", "256",
         "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
         "--spec-type", args.speculation,
     ]

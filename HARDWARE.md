@@ -22,3 +22,5 @@ Facts below were **supplied by the user** from earlier diagnostics, not measured
 **FOSS policy:** kernel amdgpu and Mesa RADV are preferred; assess any redistributed runtime/firmware license separately from source-code licenses.
 
 **Scope of next task:** build and smoke-test pinned llama.cpp Vulkan output (no model download). Record exact results; don't repeat Vulkan/HSA enumeration or CPU boost diagnostics. Later measurements must include normal desktop workload and low-load controls. No machine-specific home paths in the public repo.
+
+**Existing user-configured inference service (runtime unverified):** NixOS `services.llama-cpp.enable=true`, `package=pkgs.llama-cpp-rocm`, localhost port 11434, 8K context, `n-gpu-layers=-1`, and `model` commented out. Upstream maps `-1` to automatic offload, **not** forced full VRAM residency. NixOS systemd unit uses `DynamicUser=true`, `ProtectHome=true`, `WorkingDirectory=/var/lib/llama-cpp`, `LLAMA_CACHE=/var/cache/llama-cpp`; models in the interactive user's home may not be readable. Check actual service before any alternative build.

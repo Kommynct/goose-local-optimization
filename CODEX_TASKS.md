@@ -6,27 +6,28 @@
 
 User ran one combined read-only command; no Codex action needed. Mesa RADV 26.3.1 recognized RX 6650 XT, and ROCm HSA Runtime 1.18 recognized gfx1032 with KERNEL_DISPATCH; `rocminfo_exit=0`, accessible KFD/render node. Sanitized records: [Vulkan](results/preflight-2026-12-11/vulkan.json), [ROCm](results/preflight-2026-12-11/rocm.json). **Do not repeat hardware enumeration or CPU power tuning.** These are device-access results, not valid inference results.
 
-## Task 02 — reproducible minimal llama.cpp CPU + Vulkan builds (after Task 01)
+## Task 02 — existing ROCm service audit (FIRST, no downloads/builds/restarts)
 
-**Goal:** execute the minimal pinned llama.cpp Nix Vulkan build already authored by ChatGPT, inspect usable backend devices, and later verify CPU fallback. **Do not download a model** yet. No Codex coding work is required for initial build attempt.
+**Known configuration:** NixOS `services.llama-cpp` enabled, `package=pkgs.llama-cpp-rocm`, localhost port 11434, context 8192, GPU layers -1 (auto), no uncommented model path in provided snippet. This is *configuration*, not proof of running inference.
 
-**Version:** `ggml-org/llama.cpp@d3178706c44cca43ac5f4c37b60715f9aa254938`. Pin nixpkgs revision in `flake.lock` and fetch hash; do not substitute `latest`. Nixpkgs [llama-cpp derivation](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/ll/llama-cpp/package.nix) already contains CPU-all-variants and Vulkan support; use nixpkgs package override where compatible, or minimal pinned-source derivation if the packaged tag lacks Qwen4 features.
+**Objective:** identify systemd state, running `llama-server` version/device support, API health and model list. The NixOS systemd service uses DynamicUser and ProtectHome. Do not build another engine, modify service, download model, or repeat GPU enumeration.
 
-**Files:** [`flake.nix`](flake.nix) is now pre-authored from the pinned upstream source package. Source revisions are embedded; `flake.lock` and NAR hashes are not yet generated because this agent cannot execute Nix. If evaluation succeeds, commit Nix-generated `flake.lock` in a follow-up; never invent its contents. Sanitized build results go in `results/local-preflight-YYYYMMDD/builds.json`. No system module edits. Initial run builds Vulkan only; CPU fallback follows. HIP build is **separate** to keep failure diagnosis and compilation costs controlled.
-
-**First user-run smoke (one combined fish command, clipboard):**
-
+**Single read-only fish command (one clipboard paste):**
 ```fish
-begin; set -l tmp (mktemp -d); printf '== pinned Vulkan build/device list ==\n'; nix -L shell --output-lock-file "$tmp/flake.lock" 'github:Kommynct/goose-local-optimization#llama-vulkan' -c llama-server --list-devices; set -l rc $status; printf 'llama_vulkan_exit=%s\n' $rc; if test -s "$tmp/flake.lock"; printf '== generated flake.lock ==\n'; cat "$tmp/flake.lock"; else; printf 'flake_lock_missing\n'; end; rm -f "$tmp/flake.lock"; rmdir "$tmp"; end 2>&1 | tail -n 200 | wl-copy
+begin; printf '== service ==\n'; systemctl is-active llama-cpp.service; set -l pid (systemctl show -P MainPID llama-cpp.service); printf 'service_pid=%s\n' "$pid"; if test -n "$pid"; and test "$pid" -gt 1; printf '== binary version ==\n'; /proc/$pid/exe --version; printf '== backend devices ==\n'; /proc/$pid/exe --list-devices; else; printf 'service process unavailable\n'; end; printf '== health ==\n'; curl -sS -m 5 -w '\nHTTP %{http_code}\n' http://127.0.0.1:11434/health; printf '== model list ==\n'; curl -sS -m 5 -w '\nHTTP %{http_code}\n' http://127.0.0.1:11434/v1/models; end 2>&1 | tail -n 120 | wl-copy
 ```
 
-**First attempt `38ae313` failed before compilation:** remote GitHub flake has no `flake.lock`, and Nix tried to write it back to a read-only source (`cannot write modified lock file`). This is an evaluation/lockfile-output issue, not a failed Vulkan build. The corrected one-liner uses Nix's documented `--output-lock-file` to create the real lock in a temporary writable directory. It attempts the build and prints the exact generated JSON plus its exit code in **one clipboard response**. ChatGPT must inspect and commit that lock through GitHub before declaring the Nix build reproducible. Nix docs: https://nix.dev/manual/nix/2.20/command-ref/new-cli/nix3-shell . If subsequent evaluation or build fails, inspect the actual stderr; do not claim success. No model weights, permanent NixOS configuration, or background service.
+**Interpretation:** `/proc/<pid>/exe` may be inaccessible from the interactive user even if service works; report as permission limitation, not a failed HIP backend. The API port could belong to a different process, so correlate with systemd state. Avoid uploading raw local model paths/identifiers to a public GitHub repo. `--version` and `--list-devices` run the binary as a separate short-lived process without loading model weights.
 
-**Acceptance:** first Vulkan build succeeds and `llama-server --list-devices` reports hardware RADV RX 6650 XT rather than llvmpipe, with actual llama.cpp device name; then CPU fallback builds in separate run. Check versions and dependency source. Input URLs are pinned to full Git SHAs; complete lockfile integrity pending Nix generation. No model bytes downloaded. FOSS dependency licenses documented. **Rollback:** revert single build commit, delete generated Nix store GC roots if any; leave NixOS config untouched. **Output:** source/build commit SHAs and machine-readable build manifests with duration, compiler, flags, target, backend inventory and errors.
+**Acceptance:** service state and PID, binary version/backend enumeration where readable, health/model-list HTTP statuses and content, errors. ChatGPT reviews one output and determines if installed ROCm package already satisfies requirements; no unsupported speed claims.
+
+## Task 02b — optional pinned llama.cpp CPU/Vulkan build (DEFERRED)
+
+Only if the installed ROCm package is too old for Qwen4Exp/PLE, its compiled inference fails, or later controlled comparison requires another backend. `flake.nix` exists but was not built: remote GitHub source lacked `flake.lock`, so Nix could not write an updated lockfile. Generate real lock in a writable location, commit through GitHub, then validate build. Do not replace the working NixOS service without approval.
 
 ## Task 03 — single carefully selected model baseline (GATED; assign only after Task 01/02 review)
 
-**Goal:** one selected Apache-2.0 quant+matching PLE (or Strata pack+PLE if source-backed AMD path wins plausibility), a functional text inference and safe tool-call smoke. Do not download additional model families or vision/projector/MTP until need is proven. ChatGPT chooses exact HF repo, revision, file list, SHA-256, quant and total byte budget **before** Codex runs task.
+**Goal:** if the installed ROCm service supports Qwen4Exp/PLE, use it for one selected Apache-2.0 quant+matching PLE and safe text/tool-call smoke. Verify DynamicUser access to GGUF location before loading; no new engine unless needed. Do not download additional model families or vision/projector/MTP until need is proven. ChatGPT chooses exact HF repo, revision, file list, SHA-256, quant and total byte budget **before** Codex runs task.
 
 **Files:** `nix/` runtime profile only if needed; `results/local-model-YYYYMMDD/*` redacted JSONL and concise summary. Start 8K context and conservative VRAM reserve, keep browser active; fall back to CPU if Vulkan fails. Capture physical RAM, VRAM, major faults, swap in/out, TTFT, prompt/decode tok/s, Qwen4 chat-format tool-call JSON, tool-call parse success. Test lazy PLE auto and off only if both load without memory pressure.
 
@@ -44,12 +45,3 @@ begin; set -l tmp (mktemp -d); printf '== pinned Vulkan build/device list ==\n';
 
 ## Later tasks (not authorized yet)
 Existing MoE cache autotune and PLE I/O sweep; MTP vs n-gram; bounded tool outputs; SQLite FTS5 project memory; independent holdout test. New kernels, quant converter, HIP patching and native neural memory require additional evidence and separate precise tasks.
-
-## Earlier preflight command (COMPLETE, not to repeat)
-Vulkan already detected; **do not re-run**. User requests **one combined command**, one clipboard output. Candidate (fish; do not upload personal group names to GitHub):
-
-```fish
-begin; printf '== KFD ==\n'; if test -e /dev/kfd; stat -c '%A %G %n' /dev/kfd; else; printf 'missing\n'; end; printf '== render nodes ==\n'; if test -d /dev/dri; ls -l /dev/dri; else; printf 'missing\n'; end; printf '== groups ==\n'; id -nG; printf '== rocminfo ==\n'; nix -L shell 'nixpkgs#rocmPackages.rocminfo' -c rocminfo; set -l rc $status; printf 'rocminfo_exit=%s\n' $rc; end 2>&1 | wl-copy
-```
-
-This emits headers and an exit status even if rocminfo itself has zero output, and includes any stderr. The package attribute is corroborated by nixpkgs' `rocminfo` derivation and package index; on the user's pinned branch it still needs to be evaluated. Distinguish package failure, missing KFD permission and unsupported hardware.

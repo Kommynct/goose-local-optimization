@@ -71,7 +71,15 @@ Source: [GGUF model card](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-
 | 8 | EAGLE-3/DFlash, native Titans/MIRAS, H2O/SnapKV/Quest custom ports | interesting research | extra compatible weights, online training, sparse/recurrent incompatibility; **defer** |
 
 
-## Initial Nix build source design (unexecuted)
+## Existing NixOS ROCm service — first runtime target (2026-12-11)
+
+**User configuration, not verified operation:** `services.llama-cpp` enabled with `package=pkgs.llama-cpp-rocm`, `settings.host=127.0.0.1`, `settings.port=11434`, `settings.ctx-size=8192`, `settings.n-gpu-layers=-1`; model commented out. Earlier GitHub-flake attempt failed when Nix tried to write a missing lock file to a read-only source; it **never reached compilation**. Use existing server first.
+
+**Verified source:** [NixOS module at f13cc22](https://github.com/NixOS/nixpkgs/blob/f13cc2263db2091fb4650f8029eb334455cbde33/nixos/modules/services/misc/llama-cpp.nix) runs `llama-server` from `cfg.package` and converts `settings` to CLI arguments. It uses `DynamicUser=true`, `ProtectHome=true`, `WorkingDirectory=/var/lib/llama-cpp`, `LLAMA_CACHE=/var/cache/llama-cpp`, `PrivateDevices=false`. [Nixpkgs package source](https://github.com/NixOS/nixpkgs/blob/f13cc2263db2091fb4650f8029eb334455cbde33/pkgs/by-name/ll/llama-cpp/package.nix) declares v1.1.1 and `GGML_HIP` when ROCm enabled; **actual `pkgs.llama-cpp-rocm` version/definition is not yet verified**, and could be overridden.
+
+**Layer semantics:** [upstream llama.cpp parser](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/common/arg.cpp) maps `n-gpu-layers=-1` to `auto`; `-2`/`all` requests full offload. This does not imply enough 8 GiB VRAM for Qwen4. No model setting shown does not prove an empty router: cached models may be available. Probe `GET /health`, `GET /v1/models`, binary version and `--list-devices` before any new download/build. Avoid raw service journals or private model paths in public results.
+
+## Initial Nix build source design (unexecuted, optional)
 
 Pinned source inputs are now in [`flake.nix`](flake.nix): nixpkgs `f13cc2263db2091fb4650f8029eb334455cbde33` (matches the previously reported NixOS snapshot) and llama.cpp `d3178706c44cca43ac5f4c37b60715f9aa254938`. Reuse [upstream's own CMake/Nix package](https://github.com/ggml-org/llama.cpp/blob/d3178706c44cca43ac5f4c37b60715f9aa254938/.devops/nix/package.nix) through `callPackage` with `useWebUi=false`, `useBlas=false`, no CUDA/ROCm, and separate Vulkan/CPU outputs. Upstream package explicitly has `GGML_VULKAN`, `GGML_HIP` flags and `LLAMA_BUILD_WEBUI`; no custom build helper or npm required for headless engine. `flake.lock` has **not** been computed/committed because Nix is unavailable in ChatGPT's work environment; exact commit URLs are pinned but the required NAR metadata should be locked after first successful evaluation. **No one has validated the Nix build yet.**
 

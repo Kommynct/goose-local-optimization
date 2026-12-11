@@ -7,15 +7,15 @@ The repository name is historical. Choose model + backend + harness jointly by *
 
 ```text
 terminal / Hyprland -> Pi coding-agent (MIT; provisional)
-                    -> localhost llama.cpp OpenAI-compatible endpoint or llama router
-                    -> qwen4exp GGUF (Apache-2.0; split main + PLE)
-                    -> RDNA2 Vulkan (primary test) / CPU fallback
+                    -> existing localhost llama-cpp.service :11434
+                    -> Qwen4 Unbound GGUF (Apache-2.0; not yet loaded)
+                    -> installed ROCm/HIP package (runtime to verify)
                     -> src worktree and test runner (restricted permissions)
                     -> per-task JSONL traces + summaries (redacted)
                     -> SQLite FTS project-scoped memory (only if baseline shows gain)
 ```
 
-Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited model search/download. Use separate saved configuration profiles and controlled server lifecycle. Pinned source Nix CPU/Vulkan outputs are in [`flake.nix`](flake.nix). User has now proven **both RADV enumeration and ROCm HSA dispatch capability** on gfx1032; neither compiled inference backend has been tested. ROCm/HIP becomes the second actual GPU-backend comparator after Vulkan. Source-build Strata is an additional backend with an **Unbound v1.2 matching pack**, not the stock Strata checkpoint. Do not rely on an opaque vendor Strata binary if provenance/source and dependency license cannot be audited.
+Run one local model at a time; keep inference bound to 127.0.0.1; no unsolicited model search/download. Use separate saved configuration profiles and controlled server lifecycle. User already has `services.llama-cpp` configured with `pkgs.llama-cpp-rocm` at localhost port 11434, context 8192 and GPU layers -1 (auto). Check service health/executable/models **before building a duplicate**. The pinned CPU/Vulkan flake is optional. User has established RADV and ROCm HSA enumeration, but has not demonstrated a model inference run. Source-build Strata is an additional backend with an **Unbound v1.2 matching pack**, not the stock Strata checkpoint. Do not rely on an opaque vendor Strata binary if provenance/source and dependency license cannot be audited.
 
 **Harness comparator:** mini-SWE-agent (MIT), minimal bash-only, to test whether model format/tool-call failures dominate. OpenCode (MIT) and Goose (Apache-2.0) are follow-on comparator candidates, not required dependencies. Keep one model/backend/settings constant across harness trials. Aider (Apache-2.0) remains optional, with repo-map/edit semantics to test if needed.
 

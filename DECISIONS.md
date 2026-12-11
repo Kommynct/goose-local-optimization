@@ -19,7 +19,9 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 | D13 | **Excluded optimization** | Never enable Strata `STRATA_RDNA23=1` on gfx1032. Ordinary Strata HIP remains a possible comparison. | Verified device guard in `engine/src/q4lite/q4_rdna23.cu` rejects gfx1032. |
 | D14 | **Baseline guardrail** | Explicit bounded llama.cpp RAM prompt cache and adjusted Pi compaction reserve/keepRecent before 8K/16K benchmarks. | Current llama.cpp defaults cache cap 8192 MiB; Pi reserve 16,384 and keepRecent 20,000 are incompatible with small context. |
 | D15 | **Verified hardware** | ROCm HSA preflight passed on gfx1032; no more KFD or rocminfo diagnostics unless regression. | User output: exit 0, ROCk loaded, kernel dispatch supported, 32 CU, wavefront 32, HSA runtime 1.18. |
-| D16 | **Accepted implementation scope** | Initial minimal `flake.nix` reuses pinned upstream llama.cpp Nix package, exposes CPU+Vulkan headless builds. No model download, no opaque installer. | Upstream package verified at d317870 and nixpkgs f13cc. Flake not yet evaluated/built; lock not yet generated. |
+| D16 | **Optional fallback** | Keep pinned `flake.nix` CPU/Vulkan builds, but inspect existing ROCm service first. | First remote-flake attempt failed while writing missing lockfile, before compilation. |
+| D17 | **New first runtime target** | Reuse user-configured NixOS `llama-cpp.service` on 127.0.0.1:11434; check status, installed executable/version/backend and model list with no modifications. | User reports `pkgs.llama-cpp-rocm`, 8K context; module at nixpkgs f13cc22 verified. |
+| D18 | **Layer semantics** | `n-gpu-layers=-1` is auto, not all. Do not change before measuring placement. | Verified `common/arg.cpp` upstream. |
 
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.

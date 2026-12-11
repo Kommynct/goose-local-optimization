@@ -17,6 +17,6 @@ Documents:
 - [DECISIONS.md](DECISIONS.md): accepted, rejected, and deferred choices.
 - [CODEX_TASKS.md](CODEX_TASKS.md): narrowly scoped work reserved for the local machine.
 
-**Next:** build/test the pinned **Vulkan llama.cpp** output using Nix without a model download; check `llama-server --list-devices` selects RADV and not llvmpipe. Then CPU fallback/optional HIP build, one matching Unbound model+PLE and safe coding-task smoke. Per-model Pi compaction settings must be constrained for 8K/16K before harness trials. No inference measurement yet; add actual results under `results/`.
+**Next:** initial remote Nix build was blocked by missing `flake.lock` before compilation. Generate a real lockfile with `nix shell --output-lock-file` in a writable temporary directory (single combined command in CODEX_TASKS.md), commit it through GitHub, and then validate the pinned **Vulkan llama.cpp** build/device enumeration (RADV rather than llvmpipe). Then CPU fallback/optional HIP build, matching Unbound model+PLE, and safe coding-task smoke. Per-model Pi compaction settings must be constrained for 8K/16K before harness trials. No inference measurement yet; add actual results under `results/`.
 
 Research is a snapshot, not a promise of performance. Source versions, assumptions and open issues are recorded in RESEARCH.md.

@@ -28,7 +28,7 @@ PROVIDER = "local-llama"
 CONTEXT = 8192
 OUTPUT = 2048
 PI_REVISION = "867444aa64f64a5dd69efe74a620530fa5fd37ea"
-TOOLS = "read,bash,edit,write"
+TOOLS = "edit,write,read,bash"
 MAX_BODY = 1024 * 1024
 DEFAULT_EFFORT = "none"
 DEFAULT_TEMPERATURE = 0.2
@@ -36,7 +36,8 @@ PROMPT = ("You are a coding assistant in /workspace. Follow the user's tool choi
           "When the inputs for a requested tool call are known, call it immediately. Read only to get "
           "missing information. The edit tool checks whether the supplied old text matches. Use "
           "finalNewline=true when creating a file that needs a trailing newline. Trust the success receipt "
-          "for an exact file change and finish the task. Use bash for searches, commands and tests. "
+          "for a literal file change. If that was the final requested action, reply with the result "
+          "immediately. Reserve read and bash for new information or requested verification. "
           "Run relevant tests when changing behavior. If the user asks for exact text, copy it verbatim "
           "into the final answer without any narration or formatting. For direct questions, answer directly.")
 

@@ -1,7 +1,9 @@
 // Keep bounded tool results in Pi's transcript before its compactor sees them.
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createReadToolDefinition, createWriteToolDefinition } from "@earendil-works/pi-coding-agent";
+import {
+  createEditToolDefinition, createReadToolDefinition, createWriteToolDefinition,
+} from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 const READ_LINES = 80;
@@ -48,17 +50,37 @@ async function shellPreview(text, bytes, details) {
 }
 
 export default function contextBudget(pi) {
+  const edit = createEditToolDefinition(process.cwd());
   const read = createReadToolDefinition(process.cwd());
   const write = createWriteToolDefinition(process.cwd());
   pi.registerTool({
     ...read,
-    description: "Read a page of text. Use offset and limit to continue a larger file.",
+    description: "Inspect a page of text when requested or when you need to discover the content. " +
+      "If the requested edit already specifies both texts, use edit directly. " +
+      "Use offset and limit to continue a larger file.",
     parameters: Type.Object({
       ...read.parameters.properties,
       offset: Type.Optional(Type.Union([Type.Number(), Type.String()], {
         description: "Positive one-based line number, as an integer or decimal string. Other values return an error.",
       })),
     }),
+  });
+  pi.registerTool({
+    ...edit,
+    description: "Read the file internally, check the old text occurs exactly once, and replace it while " +
+      "preserving all surrounding content. Use the given old text directly, including when it is only a " +
+      "word or substring. Call this tool first when the path and both texts are given. If the match fails " +
+      "or is ambiguous, inspect the file to recover. Batch non-overlapping replacements against the " +
+      "original file. For small edits, the success receipt includes the diff.",
+    async execute(...args) {
+      const result = await edit.execute(...args);
+      const diff = result.details?.diff;
+      if (!diff) return result;
+      const receipt = result.content[0].text + " All text outside the replacements was preserved. " +
+        "The diff confirms the completed replacement.\n\n" + diff;
+      if (Buffer.byteLength(receipt) > RESULT_BYTES) return result;
+      return { ...result, content: [{ type: "text", text: receipt }] };
+    },
   });
   pi.registerTool({
     ...write,

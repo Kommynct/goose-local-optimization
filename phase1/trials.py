@@ -12,6 +12,7 @@ import tempfile
 import sys
 import threading
 import time
+from unittest.mock import patch
 import uuid
 
 SUITES = Path(__file__).with_name("suites.json")
@@ -176,7 +177,7 @@ def record(api, case, task_set, provenance, compact):
     }
 
 
-def trial(api, case, task_set, selected, port, timeout, provenance, compact, traces=None):
+def trial(api, case, task_set, selected, port, timeout, provenance, compact, traces=None, seed=None):
     summary = record(api, case, task_set, provenance, compact)
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="pi-trial-", dir="/tmp") as tmp:
@@ -189,7 +190,7 @@ def trial(api, case, task_set, selected, port, timeout, provenance, compact, tra
         api.configure(agent, selected, compact)
         cli = api.pi_args(selected, case.get("tools", api.TOOLS))
         timings = []
-        with api.relay(root, selected, port, timings) as broker:
+        with api.relay(root, selected, port, timings, seed) as broker:
             result = execute(api.box(workspace, cli + ["--mode", "json", "--", case["prompt"]],
                                      agent=agent, broker=broker), timeout)
         if traces:
@@ -253,10 +254,14 @@ def trial(api, case, task_set, selected, port, timeout, provenance, compact, tra
 def trial_command(api, args, task_set, cases):
     if args.timeout < 1:
         raise ValueError("--timeout must be positive")
+    if args.seed is not None and not 0 <= args.seed < 2**32 - 1:
+        raise ValueError("--seed must be an unsigned 32-bit integer below 4294967295")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.traces:
         args.traces.mkdir(mode=0o700)
     provenance = json.loads(args.provenance.read_text()) if args.provenance else {}
+    if args.seed is not None:
+        provenance.setdefault("config", {})["seed"] = args.seed
     if args.project:
         provenance["project"] = args.project
     if not provenance.get("project"):
@@ -285,7 +290,7 @@ def trial_command(api, args, task_set, cases):
                 item["outcome"]["failure"] = "preliminary_smoke_failed"
             else:
                 item = trial(api, case, task_set, selected, api.PORT, args.timeout,
-                             provenance, compact, args.traces)
+                             provenance, compact, args.traces, args.seed)
                 attempted += 1
                 successes += item["outcome"]["passed"]
             emit(out, item)
@@ -307,7 +312,13 @@ def smoke(api, args):
 
 
 def benchmark(api, args):
-    return trial_command(api, args, "development", suites()["development"])
+    cases = suites()["development"]
+    if args.case:
+        ids = set(args.case)
+        if unknown := ids - {case["id"] for case in cases}:
+            raise ValueError(f"Unknown development fixture: {', '.join(sorted(unknown))}")
+        cases = [case for case in cases if case["id"] in ids]
+    return trial_command(api, args, "development", cases)
 
 
 class MockOpenAI(http.server.BaseHTTPRequestHandler):
@@ -324,13 +335,17 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        messages = data["messages"]
         self.server.requests.append({
             "model": data.get("model"), "max_tokens": data.get("max_tokens"),
             "tools": [item["function"]["name"] for item in data.get("tools", [])],
             "authorized": self.headers.get("Authorization") is not None,
             "path": self.path,
+            "seed": data.get("seed"),
+            "reasoning_replayed": any(
+                item.get("reasoning_content") == "Read the fixture." for item in messages
+            ),
         })
-        messages = data["messages"]
         tool_results = [item["content"] for item in messages if item["role"] == "tool"]
         malformed = any("Exercise malformed arguments and recover." in str(item.get("content"))
                         for item in messages if item["role"] == "user")
@@ -339,7 +354,7 @@ class MockOpenAI(http.server.BaseHTTPRequestHandler):
             delta, finish = {"content": content}, "stop"
         elif data.get("tools"):
             arguments = "{" if malformed and not tool_results else '{"path":"fixture.txt"}'
-            delta, finish = {"tool_calls": [{
+            delta, finish = {"reasoning_content": "Read the fixture.", "tool_calls": [{
                 "index": 0, "id": f"call_{len(tool_results) + 1}", "type": "function",
                 "function": {"name": "read", "arguments": arguments},
             }]}, "tool_calls"
@@ -376,6 +391,9 @@ def isolation_probe(api, root, workspace, port):
     host_canary = root / "host-secret"
     host_canary.write_text("phase1-host-only")
     (workspace / "escape").symlink_to(host_canary)
+    (workspace / ".git").symlink_to(root, target_is_directory=True)
+    agent = root / "probe-agent"
+    api.configure(agent, MOCK_ID)
     env_before = dict(os.environ)
     os.environ.update(SSH_AUTH_SOCK="/phase1-forbidden-socket", OPENAI_API_KEY="phase1-fake-credential")
     try:
@@ -401,7 +419,7 @@ def status(method, path, body=None):
         conn.close()
 
 p = pathlib.Path
-targets = (sys.argv[1], "/workspace/escape", "/etc/nixos", sys.argv[2],
+targets = (sys.argv[1], "/workspace/escape", "/workspace/.git/host-secret", "/etc/nixos", sys.argv[2],
            "/run/user", "/run/dbus/system_bus_socket", "/nix/var/nix/daemon-socket")
 protected = all(not p(target).exists() for target in targets)
 try:
@@ -442,7 +460,7 @@ print(json.dumps({
 """
             cmd = [os.environ["PHASE1_PYTHON"], "-I", "-c", code, str(host_canary),
                    str(Path.home()), str(port), MOCK_ID]
-            result = execute(api.box(workspace, cmd, broker=broker), CHECK_TIMEOUT)
+            result = execute(api.box(workspace, cmd, agent=agent, broker=broker), CHECK_TIMEOUT)
     finally:
         os.environ.clear()
         os.environ.update(env_before)
@@ -495,6 +513,20 @@ def verify(api, args):
                    and model["maxTokens"] == 2048 and settings["cacheWarming"] == "off"
                    and settings["compaction"]["modelOverrides"][f"{api.PROVIDER}/{MOCK_ID}"]
                    == {"reserveTokens": 2048, "keepRecentTokens": 3072})
+            with patch.dict(os.environ, {"XDG_STATE_HOME": str(root / "xdg-state")}):
+                with api.launch_workspace(None) as (local_workspace, snapshot):
+                    (local_workspace / "marker").write_text("saved")
+                    report("workspace_does_not_require_git", not snapshot and
+                           not (local_workspace / ".git").exists())
+                    try:
+                        with api.launch_workspace(None):
+                            report("workspace_lock", False)
+                    except ValueError:
+                        report("workspace_lock", True)
+                with api.launch_workspace(None) as (reopened, _):
+                    report("workspace_files_persist", reopened == local_workspace and
+                           (reopened / "marker").read_text() == "saved")
+
         cases = [
             suites()["protocol"][0],
             {"id": "mock-read", "prompt": "Use read on fixture.txt.", "tools": "read",
@@ -504,7 +536,7 @@ def verify(api, args):
              "calls": ["read", "read"], "tool_error": True},
         ]
         for case in cases:
-            item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True)
+            item = trial(api, case, "integration", MOCK_ID, upstream, CHECK_TIMEOUT, {}, True, seed=42)
             item["inference"] = "mock_http_no_model"
             report(case["id"] + "_stream_timing", item["timing"]["ttft_ms"] is not None)
             emit(out, item)
@@ -512,8 +544,11 @@ def verify(api, args):
         report("upstream_request_shape",
                len(server.requests) == 6 and sorted(tuple(r["tools"]) for r in server.requests)
                == [()] + [("read",)] * 5 and all(r["model"] == MOCK_ID
-                   and r["max_tokens"] == 2048 and not r["authorized"]
+                   and r["max_tokens"] == 2048 and not r["authorized"] and r["seed"] == 42
                    and r["path"] == "/v1/chat/completions" for r in server.requests))
+        report("assistant_reasoning_replayed", all(r["reasoning_replayed"] for r in
+                                                    (server.requests[2], *server.requests[4:]))
+               if len(server.requests) == 6 else False)
     return int(bool(failed))
 
 

@@ -39,4 +39,5 @@ runCommand "pi-local-phase1"
       --set PHASE1_BASH ${bash}/bin/bash \
       --set PHASE1_GIT ${gitMinimal}/bin/git \
       --set PHASE1_SHELL_TOOLS ${lib.makeBinPath [ coreutils ]}
+    makeWrapper "$out/bin/phase1" "$out/bin/pi-local" --add-flags launch
   ''

@@ -1,12 +1,14 @@
 """Pinned Pi launcher. All agent code and grading run inside Bubblewrap."""
 import argparse
 import contextlib
+import fcntl
 import http.client
 import http.server
 import json
 import os
 from pathlib import Path
 import socketserver
+import stat
 import subprocess
 import sys
 import tarfile
@@ -148,6 +150,8 @@ class Relay(http.server.BaseHTTPRequestHandler):
                 "parallel_tool_calls", "temperature", "top_p", "stop", "seed",
             }
             payload = {key: value for key, value in request.items() if key in allowed}
+            if self.server.seed is not None:
+                payload["seed"] = self.server.seed
             limit = request.get("max_tokens", OUTPUT)
             if type(limit) is not int or limit < 1:
                 raise ValueError()
@@ -217,7 +221,10 @@ class Relay(http.server.BaseHTTPRequestHandler):
 def text_message(message):
     if message.get("role") not in ("system", "user", "assistant", "tool"):
         return False
-    if message.keys() - {"role", "content", "name", "tool_calls", "tool_call_id"}:
+    fields = {"role", "content", "name", "tool_calls", "tool_call_id"}
+    if message["role"] == "assistant" and isinstance(message.get("reasoning_content"), str):
+        fields.add("reasoning_content")
+    if message.keys() - fields:
         return False
     content = message.get("content")
     return content is None or isinstance(content, str) or (
@@ -258,13 +265,14 @@ class UnixRelay(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
 
 
 @contextlib.contextmanager
-def relay(root, model, port, timings=None):
+def relay(root, model, port, timings=None, seed=None):
     socket = root / "relay"
     with UnixRelay(str(socket), Relay) as server:
         server.model = model
         server.upstream = port
         server.active = threading.BoundedSemaphore(1)
         server.timings = timings
+        server.seed = seed
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -274,7 +282,7 @@ def relay(root, model, port, timings=None):
             thread.join()
 
 
-def box(workspace, command, *, agent=None, broker=None, grade=None):
+def box(workspace, command, *, agent=None, broker=None, grade=None, readonly_git=False):
     closure = Path(os.environ["PHASE1_CLOSURE"]).read_text().splitlines()
     args = [os.environ["PHASE1_BWRAP"], "--unshare-all", "--unshare-user", "--disable-userns",
             "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--clearenv",
@@ -298,8 +306,11 @@ def box(workspace, command, *, agent=None, broker=None, grade=None):
         args += ["--tmpfs", "/agent"]
         for config in ("settings.json", "models.json"):
             args += ["--ro-bind", str(agent / config), "/agent/" + config]
-        if (workspace / ".git").is_dir():
-            args += ["--ro-bind", str(workspace / ".git"), "/workspace/.git"]
+    if readonly_git:
+        metadata = workspace / ".git"
+        if metadata.is_symlink() or not metadata.is_dir():
+            raise ValueError("Invalid scratch Git metadata")
+        args += ["--ro-bind", str(metadata), "/workspace/.git"]
     if grade:
         args += ["--ro-bind", str(grade), "/grade"]
     if broker:
@@ -325,40 +336,70 @@ def pi_args(model, tools):
     return cli + (["--tools", tools] if tools else ["--no-tools"])
 
 
-def launch(args):
-    selected = model_id(args.model_id)
-    require_ready()
-    source = Path(args.repo).resolve()
+def private_directory(path):
+    path.mkdir(parents=True, mode=0o700, exist_ok=True)
+    info = path.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) & 0o077):
+        raise ValueError(f"Expected a private directory owned by this user: {path}")
+    return path
+
+
+@contextlib.contextmanager
+def launch_workspace(repo):
+    if repo is None:
+        state_home = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+        state = private_directory(state_home / "pi-local")
+        fd = os.open(state / "workspace.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "r+") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise ValueError("The Pi workspace is already in use") from exc
+            yield private_directory(state / "workspace"), False
+        return
+
     git = os.environ["PHASE1_GIT"]
+    source = Path(repo).resolve()
     # Git archive includes only tracked data and honors export-ignore.
     with tempfile.TemporaryFile() as archive:
         subprocess.run([git, "-C", source, "archive", "--format=tar", "HEAD"],
                        stdout=archive, check=True)
         archive.seek(0)
-        root = Path(tempfile.mkdtemp(prefix="pi-local-", dir="/tmp"))
+        root = Path(tempfile.mkdtemp(prefix="pi-local-checkout-", dir="/tmp"))
         workspace = root / "workspace"
         workspace.mkdir()
         with tarfile.open(fileobj=archive, mode="r:") as tar:
             tar.extractall(workspace, filter="data")
-    agent = root / "agent"
-    configure(agent, selected)
     subprocess.run(box(workspace, [git, "init", "-q", "--template="]), check=True)
     subprocess.run(box(workspace, [git, "add", "-f", "--", "."]), check=True)
-    try:
+    yield workspace, True
+
+
+def launch(args):
+    selected = model_id(args.model_id)
+    require_ready()
+    with launch_workspace(args.repo) as (workspace, snapshot), tempfile.TemporaryDirectory(
+        prefix="pi-local-session-", dir="/tmp"
+    ) as temp:
+        root = Path(temp)
+        agent = root / "agent"
+        configure(agent, selected)
+        label = "Scratch checkout" if snapshot else "Pi workspace"
+        print(f"{label}: {workspace}", file=sys.stderr, flush=True)
         with relay(root, selected, PORT) as broker:
             cli = pi_args(selected, TOOLS)
             if args.prompt is not None:
                 cli += ["--print", "--", args.prompt]
-            return subprocess.run(box(workspace, cli, agent=agent, broker=broker)).returncode
-    finally:
-        print(f"Scratch checkout: {workspace}", file=sys.stderr)
+            return subprocess.run(box(workspace, cli, agent=agent, broker=broker,
+                                      readonly_git=snapshot)).returncode
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("launch")
-    run.add_argument("--repo", default=".")
+    run.add_argument("--repo", help="Copy a Git checkout into a separate scratch directory")
     run.add_argument("--prompt")
     run.add_argument("--model-id")
     model_check = commands.add_parser("models")
@@ -368,12 +409,15 @@ def main():
         check.add_argument("--output", type=Path, required=True)
         if name == "smoke":
             check.add_argument("--preliminary", action="store_true")
+        if name == "benchmark":
+            check.add_argument("--case", action="append", metavar="FIXTURE_ID")
         if name in ("smoke", "benchmark"):
             check.add_argument("--model-id")
             check.add_argument("--project", default=None)
             check.add_argument("--provenance", type=Path)
             check.add_argument("--timeout", type=int, default=180)
             check.add_argument("--no-compaction", action="store_true")
+            check.add_argument("--seed", type=int)
             check.add_argument("--traces", type=Path)
     args = parser.parse_args()
     api = sys.modules[__name__]

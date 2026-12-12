@@ -21,6 +21,9 @@ install_desktop() {
   mkdir -p "$bin_dir" "$applications"
   publish_file "$source/pi-local-low-priority" "$bin_dir/pi-local-low-priority" 755
   publish_file "$source/update-pi-local" "$bin_dir/update-pi-local" 755
+  if [[ -f $source/benchmark-pi-local ]]; then
+    publish_file "$source/benchmark-pi-local" "$bin_dir/benchmark-pi-local" 755
+  fi
   entry=$(mktemp "$applications/.pi-local.XXXXXX")
   cat >"$entry" <<EOF
 [Desktop Entry]
@@ -42,11 +45,16 @@ if [[ ${1:-} == --install-desktop && $# == 1 ]]; then
   install_desktop "$(dirname -- "$(realpath -- "$0")")"
   exit 0
 fi
+benchmark_only=false
+if [[ ${1:-} == --benchmark ]]; then
+  benchmark_only=true
+  shift
+fi
 stable_only=false
 if [[ ${1:-} == --stable && $# == 1 ]]; then
   stable_only=true
 elif [[ $# != 0 ]]; then
-  printf '%s\n' 'Usage: update-pi-local [--stable]' >&2
+  printf '%s\n' 'Usage: update-pi-local [--stable] or benchmark-pi-local [--stable]' >&2
   exit 2
 fi
 
@@ -88,9 +96,19 @@ test -x "$candidate/bin/update-pi-local"
 test -r "$candidate/share/pi-local-desktop/pi-local-low-priority"
 test -r "$candidate/share/pi-local-desktop/update-pi-local"
 
-if [[ $old != "$candidate" ]]; then
-  run=$(mktemp -d "$state/${revision:0:12}.XXXXXX")
+if $benchmark_only || [[ $old != "$candidate" ]]; then
+  report_root=$state
+  if $benchmark_only; then
+    report_root=${XDG_STATE_HOME:-$HOME/.local/state}/pi-local/benchmarks
+    mkdir -p -m 700 "$report_root"
+  fi
+  run=$(mktemp -d "$report_root/${revision:0:12}.XXXXXX")
   printf 'Validating %s at %s. Results: %s\n' "$ref" "$revision" "$run"
+  if $benchmark_only; then
+    summary=$run/summary.txt
+    printf 'Revision: %s\nBranch: %s\nPackage: %s\nResults: %s\n' \
+      "$revision" "$ref" "${candidate##*/}" "$run" | tee "$summary"
+  fi
   phase1=$candidate/bin/phase1
   "$phase1" verify --output "$run/integration.jsonl"
   "$phase1" dry-run --output "$run/inventory.jsonl"
@@ -103,7 +121,12 @@ if [[ $old != "$candidate" ]]; then
     threshold=$((64 * 1024 * 1024 / $(getconf PAGESIZE)))
     swap_in() { awk '$1 == "pswpin" { print $2 }' /proc/vmstat; }
     previous=$(swap_in)
+    [[ $previous =~ ^[0-9]+$ ]] || { printf '%s\n' 'Cannot read host swap counter.' >&2; return 2; }
     busy=0
+    start=$SECONDS
+    guard_log=$run/$1.guard.tsv
+    printf 'elapsed_s\tswap_in_pages\tpage_bytes\tconsecutive_busy_windows\n' > "$guard_log"
+    page_bytes=$(getconf PAGESIZE)
     systemd-run --user --scope --quiet --collect --slice=app.slice --unit="$unit" \
       --property=CPUWeight=10 --property=CPUQuota=400% --property=IOWeight=10 -- \
       nice -n 15 ionice -c 3 "$phase1" "$@" &
@@ -117,16 +140,40 @@ if [[ $old != "$candidate" ]]; then
       else
         busy=0
       fi
+      printf '%s\t%s\t%s\t%s\n' "$((SECONDS - start))" "$((current - previous))" "$page_bytes" "$busy" >> "$guard_log"
       previous=$current
       if (( busy >= 3 )); then
         printf '%s\n' 'Validation stopped after sustained host swap activity.' >&2
         systemctl --user stop "$unit"
         wait "$worker" || true
-        return 1
+        return 4
       fi
     done
     wait "$worker"
   )
+  if $benchmark_only; then
+    benchmark_suite() {
+      local name=$1 command=$2 rc=0
+      run_live "$command" --seed 42 --timeout 120 --project "$revision" \
+        --output "$run/$name.jsonl" --traces "$run/$name-traces" || rc=$?
+      printf '%s exit status: %s\n' "$name" "$rc" | tee -a "$summary"
+      if [[ -f $run/$name.jsonl ]]; then
+        awk '/"kind": "suite"/ { print }' "$run/$name.jsonl" | tee -a "$summary"
+      fi
+      return "$rc"
+    }
+    protocol_rc=0
+    development_rc=0
+    benchmark_suite protocol smoke || protocol_rc=$?
+    if (( protocol_rc > 1 )); then
+      printf '%s\n' 'Development suite not run after interruption or setup failure.' | tee -a "$summary"
+      exit "$protocol_rc"
+    fi
+    benchmark_suite development benchmark || development_rc=$?
+    printf 'Benchmark report: %s\n' "$summary"
+    if (( development_rc != 0 )); then exit "$development_rc"; fi
+    exit "$protocol_rc"
+  fi
   same_runtime() {
     [[ -n $old ]] && diff -qr "$old/share/phase1" "$candidate/share/phase1" >/dev/null &&
       cmp -s <(sed "s|$old|@PACKAGE@|g" "$old/bin/phase1") \

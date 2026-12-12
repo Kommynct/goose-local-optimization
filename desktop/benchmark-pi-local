@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ ${1:-} == --help && $# == 1 ]]; then
+  printf '%s\n' 'Usage: benchmark-pi-local [--stable]' \
+    'Build and benchmark the latest candidate (or stable branch), without installing it.'
+  exit 0
+fi
+exec "${PI_LOCAL_PROFILE:-$HOME/.nix-profile}/bin/update-pi-local" --benchmark "$@"

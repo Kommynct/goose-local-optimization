@@ -9,6 +9,8 @@ The user's end goal is a fast everyday substitute for Codex, including Google Se
 - **Pi Local** in Walker uses Alacritty, a transient user scope, low CPU and I/O priority, a four-logical-core CPU quota, and a 3 GiB GPU fit target. The fit target leaves more room for desktop apps. Shared GPU execution and memory traffic still require responsiveness testing. [Live inference priority and teardown check](results/local-agent-20261211/on-demand/walker-priority.json)
 - `update-pi-local` runs from Fish and picks up candidates from `phase-2-pi-workflow` when that branch includes the latest `phase-1-local-pi`. It builds the exact revision with Nix and runs local gates before changing the user's profile. Publish candidates to `phase-2-pi-workflow`; the user can run the updater and share its local JSONL results without a Codex session or a branch promotion. `update-pi-local --stable` selects `phase-1-local-pi` directly. [Updater workflow](HARNESS.md#walker-and-updates)
 
+The standalone `benchmark-pi-local` command is packaged on both branches. It builds and evaluates the latest candidate without installing it; `benchmark-pi-local --stable` measures the stable branch. If an older updater cannot install the candidate, run `update-pi-local --stable` once to bootstrap the command. Reports and traces remain private locally. [Standalone benchmark](HARNESS.md#standalone-benchmark)
+
 ## Reproducible evidence and open issues
 
 - The published baseline passed 8/8 development cases, 11/12 protocol cases, and 42 model-independent checks. Bounded read pages and shell previews fixed the observed 8K large-read overflow. [Baseline measurements](results/local-agent-20261211/on-demand/README.md)

@@ -14,8 +14,6 @@ import sys
 import tempfile
 import time
 
-from runtime_resources import sample_resources
-
 DEFAULT_GGUF = Path("/var/lib/pi-local/models/Qwen4-35B-A3B-Unbound-IQ3_XXS-00001-of-00002.gguf")
 DEFAULT_IDLE_SECONDS = 120
 DEFAULT_POLL = 0
@@ -122,6 +120,7 @@ def backend_flags(args, endpoint):
 
 @contextlib.contextmanager
 def managed_backend(args, *, announce=False, log_path=None):
+    from runtime_resources import sample_resources
     root = runtime_directory()
     fd = os.open(root / "backend.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, "r+") as lock, (

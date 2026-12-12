@@ -496,8 +496,8 @@ def inference_options(parser):
                         help="Target GPU memory margin in MiB (default: %(default)s)")
     parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"),
                         help="Decoding mode (default: embedded MTP with the installed Unbound model)")
-    parser.add_argument("--memory-profile", choices=("compact", "baseline"), default=DEFAULT_MEMORY_PROFILE,
-                        help="Inference working-memory and thread profile (default: %(default)s)")
+    parser.add_argument("--memory-profile", choices=("direct", "compact", "baseline"), default=DEFAULT_MEMORY_PROFILE,
+                        help="Inference loading, working-memory and thread profile (default: %(default)s)")
     parser.add_argument("--no-warmup", action="store_true", help="Skip llama.cpp's startup warmup")
 
 

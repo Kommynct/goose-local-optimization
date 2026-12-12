@@ -33,6 +33,8 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 
 | D25 | **Experimental, not qualified** | Screen compact inference buffers and four CPU threads with RAM prompt cache disabled; preserve GGUF, 8K, MTP and the swap guard. | User-reported live validation abort after 14 workflow/42 integration passes; previous GPU-reserve screen did not eliminate host swapping. [Candidate and diagnostics](PI_WORKFLOW.md#memory-pressure-candidate). |
 
+| D26 | **Experimental, not qualified** | Test direct I/O with explicit lazy PLE, retaining compact compute settings and the original swap guard. | Compact screen aborted at startup/first protocol case; verified pinned loader eagerly prefetches normal mappings and supports lazy mappings alongside direct I/O. [Direct loading experiment](PI_WORKFLOW.md#direct-loading-candidate). |
+
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.
 - Counting extra-high swap usage alone as proof of active thrash.

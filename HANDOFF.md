@@ -20,7 +20,7 @@ The standalone `benchmark-pi-local` command is packaged on both branches. It bui
 
 ## Current candidate blocker
 
-User-supplied local updater result at `cd0dbfad327ab66e0e8af9724b927ab524324e4d`: 14 workflow checks and 42 integration checks passed; sustained host swap stopped live validation and the installed build was preserved. Exact live suite outcomes and resource attribution are unavailable. The next candidate screens a smaller inference working-memory profile (see [PI_WORKFLOW.md](PI_WORKFLOW.md#memory-pressure-candidate)) and adds private resource samples. Keep the swap guard and full frozen validation intact. Do not claim a memory-pressure fix until the user runs `update-pi-local` successfully.
+User-supplied local updater result at `cd0dbfad327ab66e0e8af9724b927ab524324e4d`: 14 workflow checks and 42 integration checks passed; sustained host swap stopped live validation and the installed build was preserved. Exact live suite outcomes and resource attribution are unavailable. The compact profile subsequently failed the same host swap guard at `d4419df6abf691d49a1330f1985248ff0a36c3c3` (user-supplied: first protocol task passed, then interrupted; about 15 GiB backend file RSS, 7.6 GiB GPU usage and consecutive 85/229/156 MiB swap-in windows). The next candidate screens direct I/O with explicit lazy PLE mapping and finer attribution (see [PI_WORKFLOW.md](PI_WORKFLOW.md#direct-loading-candidate)). Keep the swap guard and full frozen validation intact. Do not claim a memory-pressure fix until the user runs `update-pi-local` successfully.
 
 ## Functional goals for further work
 

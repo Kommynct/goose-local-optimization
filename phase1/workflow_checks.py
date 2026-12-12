@@ -7,7 +7,7 @@ import tempfile
 from unittest.mock import patch
 
 from trials import fixture_server, MOCK_ID
-from backend import memory_options, backend_flags
+from backend import DEFAULT_MEMORY_PROFILE, memory_options, loading_options, backend_flags, startup_log_signals
 from runtime_resources import sample_resources
 from types import SimpleNamespace
 from workspace import named_task, export_patch
@@ -45,19 +45,43 @@ def verify_workflow(api, args):
                and all(flags.count(flag) == 1 for flag in compact[::2]))
         config.memory_profile = "baseline"
         report("baseline_memory_flags", memory_options(config) == ["--cache-ram", "256"])
-        config.memory_profile = "compact"
+        config.memory_profile = "direct"
+        direct = backend_flags(config, root / "backend.sock")
+        report("direct_loading_profile", DEFAULT_MEMORY_PROFILE == "direct"
+               and loading_options(config) == ["--load-mode", "dio", "--lazy-mode", "on"]
+               and direct[direct.index("--load-mode") + 1] == "dio"
+               and direct[direct.index("--lazy-mode") + 1] == "on"
+               and direct.count("--lazy-mode") == 1 and memory_options(config) == compact
+               and all(direct[direct.index(flag) + 1] == flags[flags.index(flag) + 1]
+                       for flag in ("--ctx-size", "--spec-type", "--fit-target", "--parallel", "--poll",
+                                    "--cache-ram", "--batch-size", "--ubatch-size", "--threads", "--threads-batch")))
+        with tempfile.TemporaryFile() as log:
+            log.write(b"file 'private-path' opened with direct I/O\n"
+                      b"Falling back to buffered I/O\n"
+                      b"tensor private-name lazy read enabled\n"
+                      b"loading model (load_mode = dio)\n")
+            log.flush()
+            signals = startup_log_signals(log)
+        report("loader_signals_no_paths", signals == {"direct_io_open_messages": 1,
+               "buffered_fallback_messages": 1, "lazy_tensor_messages": 1,
+               "direct_load_mode_messages": 1, "log_prefix_truncated": False})
         config.output = root / "telemetry.jsonl"
         config.command = "smoke"
         config.project = "fixture"
-        with sample_resources(config, SimpleNamespace(pid=os.getpid()), compact):
-            pass
+        with sample_resources(config, SimpleNamespace(pid=os.getpid()), compact,
+                              loading_flags=loading_options(config)) as ready:
+            ready(signals)
         telemetry = root / "telemetry.resources.jsonl"
         rows = [json.loads(line) for line in telemetry.read_text().splitlines()]
-        report("resource_report", len(rows) == 3 and rows[0]["memory_flags"] == compact
-               and rows[0]["kind"] == "runtime_config"
-               and all(row["kind"] == "memory_sample" for row in rows[1:])
+        report("resource_report", len(rows) == 4 and rows[0]["memory_flags"] == compact
+               and rows[0]["loading_flags"] == loading_options(config)
+               and [row["kind"] for row in rows] ==
+                   ["runtime_config", "memory_sample", "backend_ready", "memory_sample"]
+               and rows[2]["loader_signals"] == signals
                and "MemAvailable" in rows[1]["host_kib"] and "pswpin" in rows[1]["host_vmstat_pages"]
-               and "VmRSS" in rows[1]["backend_kib"] and telemetry.stat().st_mode & 0o077 == 0)
+               and "VmRSS" in rows[1]["backend_kib"] and "major" in rows[1]["backend_faults"]
+               and isinstance(rows[1]["backend_cgroup"], dict)
+               and telemetry.stat().st_mode & 0o077 == 0)
         try:
             with sample_resources(config, SimpleNamespace(pid=os.getpid()), compact):
                 report("resource_report_no_overwrite", False)

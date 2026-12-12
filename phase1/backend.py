@@ -18,7 +18,7 @@ DEFAULT_GGUF = Path("/var/lib/pi-local/models/Qwen4-35B-A3B-Unbound-IQ3_XXS-0000
 DEFAULT_IDLE_SECONDS = 120
 DEFAULT_POLL = 0
 DEFAULT_VRAM_RESERVE = 2048
-DEFAULT_MEMORY_PROFILE = "compact"
+DEFAULT_MEMORY_PROFILE = "direct"
 STARTUP_TIMEOUT = 180
 
 
@@ -92,10 +92,28 @@ def memory_options(args):
     profile = getattr(args, "memory_profile", DEFAULT_MEMORY_PROFILE)
     if profile == "baseline":
         return ["--cache-ram", "256"]
-    if profile == "compact":
+    if profile in ("compact", "direct"):
         return ["--cache-ram", "0", "--batch-size", "512", "--ubatch-size", "128",
                 "--threads", "4", "--threads-batch", "4"]
     raise ValueError("Invalid memory profile")
+
+
+def loading_options(args):
+    if getattr(args, "memory_profile", DEFAULT_MEMORY_PROFILE) == "direct":
+        return ["--load-mode", "dio", "--lazy-mode", "on"]
+    return ["--lazy-mode", "auto"]
+
+
+def startup_log_signals(log):
+    # Count fixed engine messages without retaining model paths in the resource report.
+    size = os.fstat(log.fileno()).st_size
+    limit = 1024 * 1024
+    text = os.pread(log.fileno(), min(size, limit), 0)
+    return {"direct_io_open_messages": text.count(b"opened with direct I/O"),
+            "buffered_fallback_messages": text.count(b"Falling back to buffered I/O"),
+            "lazy_tensor_messages": text.count(b"lazy read enabled"),
+            "direct_load_mode_messages": text.count(b"(load_mode = dio)"),
+            "log_prefix_truncated": size > limit}
 
 
 def backend_flags(args, endpoint):
@@ -109,7 +127,7 @@ def backend_flags(args, endpoint):
     flags = [
         os.environ["PHASE1_LLAMA"], "--model", str(model), "--host", str(endpoint),
         "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
-        "--fit-target", str(args.vram_reserve), "--lazy-mode", "auto", *memory_options(args),
+        "--fit-target", str(args.vram_reserve), *loading_options(args), *memory_options(args),
         "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
         "--spec-type", speculation_mode(args),
     ]
@@ -155,8 +173,12 @@ def managed_backend(args, *, announce=False, log_path=None):
             start_new_session=True,
         )
         try:
-            with sample_resources(args, process, memory_options(args)):
-                yield from wait_for_backend(args, process, endpoint, log, started)
+            with sample_resources(args, process, memory_options(args),
+                                  loading_flags=loading_options(args)) as ready:
+                info = wait_for_backend(args, process, endpoint, log, started)
+                if getattr(args, "command", None) in ("smoke", "benchmark"):
+                    ready(startup_log_signals(log))
+                yield info
         finally:
             stop(process)
             endpoint.unlink(missing_ok=True)
@@ -173,7 +195,7 @@ def wait_for_backend(args, process, endpoint, log, started):
         if time.monotonic() - started >= STARTUP_TIMEOUT:
             raise Unavailable("Local llama.cpp did not become ready within 180 seconds")
         time.sleep(0.2)
-    yield endpoint, time.monotonic() - started
+    return endpoint, time.monotonic() - started
 
 
 def exec_with_parent_death(parent, executable, arguments):

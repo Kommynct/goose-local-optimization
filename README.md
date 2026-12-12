@@ -2,7 +2,7 @@
 
 **Goal:** maximize *correctly completed coding tasks per wall-clock hour* on a Ryzen 9 3900XT, Navi 23 / gfx1032 (8 GiB VRAM), and ~23 GiB usable RAM, while preserving desktop responsiveness. All application, inference and model components must have acceptable free/open-source licenses and run locally.
 
-**Installed setup (2026-12-11):** Pi Local runs the pinned ROCm backend on demand and is available in Walker. The Fish-callable `update-pi-local` follows the implementation branch. Start with the [implementation handoff](https://github.com/Kommynct/goose-local-optimization/blob/phase-1-local-pi/HANDOFF.md) for the installed configuration, tested performance, Google Search and Codex replacement goals, and links to the experimental work.
+**Installed setup (2026-12-11):** Pi Local runs the pinned ROCm backend on demand and is available in Walker. The Fish-callable `update-pi-local` validates candidates from `phase-2-pi-workflow` locally before installation. Start with the [implementation handoff](https://github.com/Kommynct/goose-local-optimization/blob/phase-1-local-pi/HANDOFF.md) for the installed configuration, tested performance, Google Search and Codex replacement goals, and links to the experimental work.
 
 Goose is **not a requirement**. Current provisional harness is [Pi](https://github.com/earendil-works/pi), with [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) as a low-tool-overhead challenger. [OpenCode](https://github.com/anomalyco/opencode) and [Goose](https://github.com/aaif-goose/goose) remain eligible. **Do not claim any is fastest until identical local coding-task benchmarks agree.**
 

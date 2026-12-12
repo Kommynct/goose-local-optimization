@@ -16,6 +16,10 @@ The user's end goal is a fast everyday substitute for Codex, including Google Se
 - The frozen held-out criteria require at least 24 disjoint tasks. No project fixture bundle was located and the user withdrew that run. A matched comparison with Codex requires an agreed fixture set and independent grading. Preserve the existing protocol and development checks.
 - Track correct tasks per elapsed hour, startup and wake time, peak VRAM, host swap and desktop latency. Include cold and warm runs and active desktop conditions. Prior runs saw severe swap and latency on some model workloads. [Resource and lifecycle data](results/local-agent-20261211/on-demand/summary.json)
 
+## Current candidate blocker
+
+User-supplied local updater result at `cd0dbfad327ab66e0e8af9724b927ab524324e4d`: 14 workflow checks and 42 integration checks passed; sustained host swap stopped live validation and the installed build was preserved. Exact live suite outcomes and resource attribution are unavailable. The next candidate screens a smaller inference working-memory profile (see [PI_WORKFLOW.md](PI_WORKFLOW.md#memory-pressure-candidate)) and adds private resource samples. Keep the swap guard and full frozen validation intact. Do not claim a memory-pressure fix until the user runs `update-pi-local` successfully.
+
 ## Functional goals for further work
 
 - Add Google Search and source reading through an explicit host-side capability. Agree on the Google access method and its cost, use the user's consent for sending queries to Google, and keep keys and browser profiles outside Pi's sandbox. Keep model inference local and endpoint-only. Treat pages and snippets as untrusted data.

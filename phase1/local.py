@@ -18,7 +18,8 @@ import time
 import threading
 
 sys.path.insert(0, str(Path(__file__).parent))
-from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, DEFAULT_VRAM_RESERVE, Unavailable, connection,
+from backend import (DEFAULT_IDLE_SECONDS, DEFAULT_POLL, DEFAULT_VRAM_RESERVE, DEFAULT_MEMORY_PROFILE,
+                     Unavailable, connection,
                      managed_backend, runtime_directory, speculation_mode)
 from trials import verify, smoke, benchmark, dry_run
 from workspace import named_task, export_patch
@@ -495,6 +496,8 @@ def inference_options(parser):
                         help="Target GPU memory margin in MiB (default: %(default)s)")
     parser.add_argument("--speculation", choices=("none", "ngram-simple", "draft-mtp"),
                         help="Decoding mode (default: embedded MTP with the installed Unbound model)")
+    parser.add_argument("--memory-profile", choices=("compact", "baseline"), default=DEFAULT_MEMORY_PROFILE,
+                        help="Inference working-memory and thread profile (default: %(default)s)")
     parser.add_argument("--no-warmup", action="store_true", help="Skip llama.cpp's startup warmup")
 
 

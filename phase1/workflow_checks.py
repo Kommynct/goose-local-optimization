@@ -7,6 +7,9 @@ import tempfile
 from unittest.mock import patch
 
 from trials import fixture_server, MOCK_ID
+from backend import memory_options, backend_flags
+from runtime_resources import sample_resources
+from types import SimpleNamespace
 from workspace import named_task, export_patch
 
 
@@ -27,6 +30,39 @@ def verify_workflow(api, args):
             out.flush()
 
         root = Path(tmp)
+        model = root / "test.gguf"
+        model.touch()
+        config = SimpleNamespace(gguf=model, vram_reserve=2048, poll=0, idle_seconds=120,
+                                 speculation="draft-mtp", no_warmup=False, memory_profile="compact")
+        compact = memory_options(config)
+        report("compact_memory_flags", compact == ["--cache-ram", "0", "--batch-size", "512",
+               "--ubatch-size", "128", "--threads", "4", "--threads-batch", "4"])
+        flags = backend_flags(config, root / "backend.sock")
+        report("compact_preserves_inference", flags[flags.index("--ctx-size") + 1] == "8192"
+               and flags[flags.index("--spec-type") + 1] == "draft-mtp"
+               and flags[flags.index("--fit-target") + 1] == "2048"
+               and flags[flags.index("--lazy-mode") + 1] == "auto"
+               and all(flags.count(flag) == 1 for flag in compact[::2]))
+        config.memory_profile = "baseline"
+        report("baseline_memory_flags", memory_options(config) == ["--cache-ram", "256"])
+        config.memory_profile = "compact"
+        config.output = root / "telemetry.jsonl"
+        config.command = "smoke"
+        config.project = "fixture"
+        with sample_resources(config, SimpleNamespace(pid=os.getpid()), compact):
+            pass
+        telemetry = root / "telemetry.resources.jsonl"
+        rows = [json.loads(line) for line in telemetry.read_text().splitlines()]
+        report("resource_report", len(rows) == 3 and rows[0]["memory_flags"] == compact
+               and rows[0]["kind"] == "runtime_config"
+               and all(row["kind"] == "memory_sample" for row in rows[1:])
+               and "MemAvailable" in rows[1]["host_kib"] and "pswpin" in rows[1]["host_vmstat_pages"]
+               and "VmRSS" in rows[1]["backend_kib"] and telemetry.stat().st_mode & 0o077 == 0)
+        try:
+            with sample_resources(config, SimpleNamespace(pid=os.getpid()), compact):
+                report("resource_report_no_overwrite", False)
+        except FileExistsError:
+            report("resource_report_no_overwrite", True)
         source = root / "source"
         source.mkdir()
         (source / "tracked.txt").write_text("before\n")

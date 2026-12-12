@@ -58,6 +58,8 @@ The launcher works from any directory. Its default file workspace is the private
 
 The bundled tool extension pages reads to 80 lines and limits large result previews to 2 KiB before compaction. It provides a continuation offset for longer files and retains both ends of large shell output. Positive decimal strings work as read offsets. The optional `finalNewline` write parameter preserves an explicitly requested final newline. The sandbox still disables discovered extensions. The model reasoning effort and sampling temperature can be selected with `--effort` and `--temperature`.
 
+On the workflow candidate, `--memory-profile compact` sets batch 512, microbatch 128, four inference threads, and disables the separate RAM prompt cache. `--memory-profile baseline` retains prior engine defaults and 256 MiB cache. This is a qualification experiment, not a proven optimization. Live smoke and benchmark write private sibling resource JSONL reports (see [PI_WORKFLOW.md](PI_WORKFLOW.md#memory-pressure-candidate)). The stable package has the original profile.
+
 The installed default uses reasoning effort `none`, temperature 0.2 and a 2 GiB target GPU margin. Embedded MTP is enabled for the installed Unbound GGUF. Use `pi-local --speculation none` for ordinary decoding. A different `--gguf` path defaults to ordinary decoding. Use `pi-local --effort high` for more deliberation. The `--no-warmup` and `--vram-reserve` flags support startup and GPU margin comparisons.
 
 ## Walker and updates

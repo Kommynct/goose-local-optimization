@@ -31,6 +31,8 @@ Decisions are provisional where marked. Cite RESEARCH for complete sources and l
 | D23 | **Harness protocol** | Start Pi with **custom OpenAI-completions** provider to existing 127.0.0.1:11434/v1; mini-SWE-agent v2 dedicated *text-based* bash model is fallback if native tool calls fail. | Verified Pi models docs and mini-SWE source. Pi special router is not required. |
 | D24 | **Security gate** | Scratch/sandboxed working directories and restricted OS permissions are necessary for untrusted agent shell commands. Permission prompts and regex filters alone do not isolate the host. | Pi upstream security docs. |
 
+| D25 | **Experimental, not qualified** | Screen compact inference buffers and four CPU threads with RAM prompt cache disabled; preserve GGUF, 8K, MTP and the swap guard. | User-reported live validation abort after 14 workflow/42 integration passes; previous GPU-reserve screen did not eliminate host swapping. [Candidate and diagnostics](PI_WORKFLOW.md#memory-pressure-candidate). |
+
 ## Rejected shortcuts
 - Treating GGUF byte size or mmap virtual bytes as resident RAM fit.
 - Counting extra-high swap usage alone as proof of active thrash.

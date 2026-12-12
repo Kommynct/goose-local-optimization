@@ -14,10 +14,13 @@ import sys
 import tempfile
 import time
 
+from runtime_resources import sample_resources
+
 DEFAULT_GGUF = Path("/var/lib/pi-local/models/Qwen4-35B-A3B-Unbound-IQ3_XXS-00001-of-00002.gguf")
 DEFAULT_IDLE_SECONDS = 120
 DEFAULT_POLL = 0
 DEFAULT_VRAM_RESERVE = 2048
+DEFAULT_MEMORY_PROFILE = "compact"
 STARTUP_TIMEOUT = 180
 
 
@@ -87,6 +90,16 @@ def speculation_mode(args):
     return "draft-mtp" if configured_gguf(args).resolve() == DEFAULT_GGUF else "none"
 
 
+def memory_options(args):
+    profile = getattr(args, "memory_profile", DEFAULT_MEMORY_PROFILE)
+    if profile == "baseline":
+        return ["--cache-ram", "256"]
+    if profile == "compact":
+        return ["--cache-ram", "0", "--batch-size", "512", "--ubatch-size", "128",
+                "--threads", "4", "--threads-batch", "4"]
+    raise ValueError("Invalid memory profile")
+
+
 def backend_flags(args, endpoint):
     configured = configured_gguf(args)
     try:
@@ -98,7 +111,7 @@ def backend_flags(args, endpoint):
     flags = [
         os.environ["PHASE1_LLAMA"], "--model", str(model), "--host", str(endpoint),
         "--ctx-size", "8192", "--parallel", "1", "--n-gpu-layers", "-1",
-        "--fit-target", str(args.vram_reserve), "--lazy-mode", "auto", "--cache-ram", "256",
+        "--fit-target", str(args.vram_reserve), "--lazy-mode", "auto", *memory_options(args),
         "--offline", "--poll", str(args.poll), "--sleep-idle-seconds", str(args.idle_seconds),
         "--spec-type", speculation_mode(args),
     ]
@@ -143,20 +156,25 @@ def managed_backend(args, *, announce=False, log_path=None):
             start_new_session=True,
         )
         try:
-            while not healthy(endpoint):
-                code = process.poll()
-                if code is not None:
-                    log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
-                    lines = log.read().decode(errors="replace").strip().splitlines()
-                    detail = lines[-1] if lines else f"exit {code}"
-                    raise Unavailable(f"Local llama.cpp failed to start: {detail}")
-                if time.monotonic() - started >= STARTUP_TIMEOUT:
-                    raise Unavailable("Local llama.cpp did not become ready within 180 seconds")
-                time.sleep(0.2)
-            yield endpoint, time.monotonic() - started
+            with sample_resources(args, process, memory_options(args)):
+                yield from wait_for_backend(args, process, endpoint, log, started)
         finally:
             stop(process)
             endpoint.unlink(missing_ok=True)
+
+
+def wait_for_backend(args, process, endpoint, log, started):
+    while not healthy(endpoint):
+        code = process.poll()
+        if code is not None:
+            log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
+            lines = log.read().decode(errors="replace").strip().splitlines()
+            detail = lines[-1] if lines else f"exit {code}"
+            raise Unavailable(f"Local llama.cpp failed to start: {detail}")
+        if time.monotonic() - started >= STARTUP_TIMEOUT:
+            raise Unavailable("Local llama.cpp did not become ready within 180 seconds")
+        time.sleep(0.2)
+    yield endpoint, time.monotonic() - started
 
 
 def exec_with_parent_death(parent, executable, arguments):

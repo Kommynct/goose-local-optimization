@@ -84,6 +84,9 @@ fi
 revision=$(upstream rev-parse --verify "$ref^{commit}")
 candidate=$(nix build --no-link --print-out-paths "github:Kommynct/goose-local-optimization/$revision#phase1")
 "$candidate/bin/pi-local" --help >/dev/null
+test -x "$candidate/bin/update-pi-local"
+test -r "$candidate/share/pi-local-desktop/pi-local-low-priority"
+test -r "$candidate/share/pi-local-desktop/update-pi-local"
 
 if [[ $old != "$candidate" ]]; then
   run=$(mktemp -d "$state/${revision:0:12}.XXXXXX")
@@ -94,20 +97,50 @@ if [[ $old != "$candidate" ]]; then
   if upstream cat-file -e "$revision:phase1/workflow_checks.py" 2>/dev/null; then
     "$phase1" verify-workflow --output "$run/workflow.jsonl"
   fi
-  run_live() {
-    systemd-run --user --scope --quiet --collect --slice=app.slice \
+  run_live() (
+    unit=app-pi-validation-$BASHPID.scope
+    trap 'systemctl --user stop "$unit" 2>/dev/null || true; exit 130' INT TERM
+    threshold=$((64 * 1024 * 1024 / $(getconf PAGESIZE)))
+    swap_in() { awk '$1 == "pswpin" { print $2 }' /proc/vmstat; }
+    previous=$(swap_in)
+    busy=0
+    systemd-run --user --scope --quiet --collect --slice=app.slice --unit="$unit" \
       --property=CPUWeight=10 --property=CPUQuota=400% --property=IOWeight=10 -- \
-      nice -n 15 ionice -c 3 "$phase1" "$@"
+      nice -n 15 ionice -c 3 "$phase1" "$@" &
+    worker=$!
+    while kill -0 "$worker" 2>/dev/null; do
+      sleep 5
+      kill -0 "$worker" 2>/dev/null || break
+      current=$(swap_in)
+      if (( current - previous >= threshold )); then
+        busy=$((busy + 1))
+      else
+        busy=0
+      fi
+      previous=$current
+      if (( busy >= 3 )); then
+        printf '%s\n' 'Validation stopped after sustained host swap activity.' >&2
+        systemctl --user stop "$unit"
+        wait "$worker" || true
+        return 1
+      fi
+    done
+    wait "$worker"
+  )
+  same_runtime() {
+    [[ -n $old ]] && diff -qr "$old/share/phase1" "$candidate/share/phase1" >/dev/null &&
+      cmp -s <(sed "s|$old|@PACKAGE@|g" "$old/bin/phase1") \
+        <(sed "s|$candidate|@PACKAGE@|g" "$candidate/bin/phase1") &&
+      cmp -s <(sed "s|$old|@PACKAGE@|g" "$old/bin/pi-local") \
+        <(sed "s|$candidate|@PACKAGE@|g" "$candidate/bin/pi-local")
   }
   if [[ $ref == "$candidate_ref" && $revision != "$(upstream rev-parse "$stable_ref")" ]]; then
-    failed=0
-    run_live smoke --seed 42 --timeout 120 --project "$revision" --output "$run/protocol.jsonl" || failed=1
-    run_live benchmark --seed 42 --timeout 120 --project "$revision" --output "$run/development.jsonl" || failed=1
-    if (( failed )); then
+    if ! run_live smoke --seed 42 --timeout 120 --project "$revision" --output "$run/protocol.jsonl" ||
+       ! run_live benchmark --seed 42 --timeout 120 --project "$revision" --output "$run/development.jsonl"; then
       printf 'Candidate validation failed. Installed Pi is still available. Results: %s\n' "$run" >&2
       exit 1
     fi
-  else
+  elif ! same_runtime; then
     run_live smoke --preliminary --seed 42 --timeout 90 --project "$revision" --output "$run/smoke.jsonl"
   fi
   if [[ -n $old ]]; then

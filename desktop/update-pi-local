@@ -191,13 +191,16 @@ if $benchmark_only || [[ $old != "$candidate" ]]; then
     run_live smoke --preliminary --seed 42 --timeout 90 --project "$revision" --output "$run/smoke.jsonl"
   fi
   if [[ -n $old ]]; then
-    entry=$(nix profile list --profile "$profile" --json | jq -er --arg old "$old" \
-      '.elements | to_entries[] | select(.value.storePaths | index($old)) | .key')
+    manifest=$(nix profile list --profile "$profile" --json)
+    entry=$(jq -er --arg old "$old" \
+      '.elements | to_entries | map(select(.value.storePaths | index($old))) | if length == 1 then .[0].key else error("expected exactly one installed Pi entry") end' <<<"$manifest")
+    priority=$(jq -er --arg entry "$entry" '.elements[$entry].priority - 1' <<<"$manifest")
+    # Nix switches the whole profile generation atomically. Keep the old entry
+    # until the validated candidate is active, including if the process dies.
+    nix profile add --profile "$profile" --priority "$priority" "$candidate"
     nix profile remove --profile "$profile" "$entry"
-  fi
-  if ! nix profile add --profile "$profile" --priority 0 "$candidate"; then
-    if [[ -n $old ]]; then nix profile add --profile "$profile" --priority 0 "$old"; fi
-    exit 1
+  else
+    nix profile add --profile "$profile" --priority 0 "$candidate"
   fi
   printf 'Installed Pi revision %s\n' "$revision"
 else
